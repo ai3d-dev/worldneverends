@@ -46,8 +46,9 @@ function webp(bytes) {
   assert.equal(bytes.readUInt32LE(4),bytes.length-8)
   return sha(bytes)
 }
-function project({rev,digest,miniatureDigest,title,description,credit,parent,editPolicy,rights}){
-  return {rev,digest,miniatureDigest,title,description,credit,parent:parent&&{coord:parent.coord,rev:parent.rev},editPolicy,rights}
+function project({rev,digest,miniatureDigest,title,description,credit,parent,editPolicy,rights,blobs}){
+  return {rev,digest,miniatureDigest,title,description,credit,parent:parent&&{coord:parent.coord,rev:parent.rev},editPolicy,rights,
+    ...(blobs?{blobs:{manifest:blobs.manifest,forms:blobs.forms,...(blobs.scene?{scene:blobs.scene}:{})}}:{})}
 }
 export async function release(mode,rev,expected,image) {
   assert(['review','publish'].includes(mode))
@@ -84,11 +85,22 @@ export async function release(mode,rev,expected,image) {
   const sites=prev.sites.map(({coord,head,hidden,records})=>({coord,head,hidden,records:hidden?[]:records.map(project)}))
   const site=sites.find(s=>s.coord===coord)
   assert(!site?.hidden,'Reserved address')
-  const record=project({...recipe,rev,digest:decision.digest,miniatureDigest})
+  // Bind the exact already-validated blobs so the edge can check each file
+  // before delivery without repeating schema and mesh validation per visitor.
+  const dir=rev+':worlds/'+coord.replace(',','/')+'/'
+  const blobs={manifest:sha(git('cat-file','blob',dir+'world.json')),forms:recipe.hashes['forms.pipe']}
+  if(recipe.hashes['scene.pipe'])blobs.scene=recipe.hashes['scene.pipe']
+  const record=project({...recipe,rev,digest:decision.digest,miniatureDigest,blobs})
   if(prev.accepted===rev){
     assert.equal(site.head,rev)
-    assert.deepEqual(site.records.at(-1),record)
-    return old
+    const last=site.records.at(-1)
+    assert.deepEqual({...last,blobs:last.blobs??blobs},record)
+    if(last.blobs)return old
+    // Upgrade the delivery metadata on a previously verified legacy head.
+    last.blobs=blobs
+    const index=JSON.stringify({version:2,accepted:rev,generation:prev.generation+1,sites})
+    assert(Buffer.byteLength(index)<=8388608)
+    return advance(old,{[indexKey]:index},'Attach verified file hashes to '+rev)
   }
   if(prev.accepted){
     assert(text('rev-list','--first-parent',base).split('\n').includes(id(prev.accepted)),'Stale publication')
