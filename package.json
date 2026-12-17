@@ -3,10 +3,15 @@
   "version": "1.0.0",
   "type": "module",
   "private": true,
-  "engines": {"node": ">=22"},
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test",
     "validate": "node cli.mjs validate",
     "preview": "node cli.mjs preview"
+  },
+  "dependencies": {
+    "sculta-3d": "0.4.7"
   }
 }

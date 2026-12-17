@@ -1,6 +1,6 @@
 name: Recipe preflight
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review]
 permissions:
@@ -23,4 +23,5 @@ jobs:
         run: |
           set -eu
           git fetch --no-tags https://github.com/ai3d-dev/worldneverends.git "refs/pull/$NUMBER/merge"
-          node --max-old-space-size=128 check-merge.mjs "$BASE" "$HEAD_SHA" "$(git rev-parse FETCH_HEAD)"
+          npm ci --ignore-scripts --no-audit
+          timeout 60 node --max-old-space-size=256 verify.mjs "$BASE" "$HEAD_SHA" "$(git rev-parse FETCH_HEAD)"

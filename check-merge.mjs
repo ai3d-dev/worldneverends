@@ -1,4 +1,5 @@
 // Run from trusted base with an isolated Git object store. Never check out PR files.
+import {pathToFileURL} from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { basicFiles,filenames,limit,unpack,worldPath } from './recipe.mjs'
 import { coordinate } from './validate.mjs'
@@ -24,7 +25,7 @@ async function read(commit,coord){
   })
   return unpack(coord,buffers.at(-1),buffers[0],buffers.length===3?buffers[1]:undefined)
 }
-async function check(base,head,merge){
+export async function check(base,head,merge){
   if(![base,head,merge].every(s=>/^[0-9a-f]{40}$/.test(s))) throw Error('Need exact commits')
   if(git('show','-s','--format=%P',merge).toString().trim()!==base+' '+head) throw Error('Stale merge')
   const paths=records('diff-tree','-r','--no-renames','--name-only','-z',base,merge)
@@ -45,7 +46,11 @@ async function check(base,head,merge){
     git('merge-base','--is-ancestor',next.parent.rev,base)
     if(!await read(next.parent.rev,next.parent.coord)) throw Error('Missing parent')
   }
-  console.log('Static checks passed for '+coord+' at '+merge+'. Human review and reconstruction still required.')
+  return next
 }
-try { await check(...process.argv.slice(2)) }
-catch { console.error('Rejected. Check files, policy, ancestry and exact merge parents.'); process.exitCode=1 }
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
+  try {
+    const {coord}=await check(...process.argv.slice(2))
+    console.log('Static checks passed for '+coord)
+  } catch { console.error('Rejected. Check files, policy, ancestry and exact merge parents.'); process.exitCode=1 }
+}

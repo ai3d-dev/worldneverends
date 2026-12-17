@@ -1,0 +1,44 @@
+name: Publish approved revision
+on:
+  push:
+    branches: [main]
+    paths: ['worlds/**']
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.before }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate merged tree and reconstruct geometry
+        env:
+          BASE: ${{ github.event.before }}
+          REV: ${{ github.sha }}
+        run: |
+          set -eu
+          npm ci --ignore-scripts --no-audit
+          timeout 60 node --max-old-space-size=256 verify.mjs "$BASE" "$(git rev-parse "$REV^2")" "$REV"
+  publish:
+    needs: rebuild
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.before }}
+          fetch-depth: 0
+      - name: Verify review and atomically advance delivery
+        env:
+          REV: ${{ github.sha }}
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node publish.mjs publish "$REV"

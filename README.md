@@ -106,3 +106,17 @@ Optionally include scene.pipe for a reviewed full Sculta scene with groups, inst
 3. Keep iterations local. Before external submission obtain explicit human approval for the exact bytes, base, address, public visibility, rights and credit. A public GitHub fork or branch exposes pushed files immediately.
 4. After approval fork ai3d-dev/worldneverends on GitHub. In a clean clone of that fork branch from the reviewed upstream base. Copy only the approved files, stage those exact paths and inspect `git diff --cached --stat` and `git diff --cached`. Commit once, push the branch to your fork and open a pull request to upstream main. Give the base and parent revisions, intended route, credit, terms and review evidence. Exclude draft history and private links.
 5. Follow validation, review, merge and publication separately. A merge alone does not establish publication. Verify both `/go/x,y` and `/go/x,y?rev=<accepted-commit>` in a clean browser. If the site is occupied, keep your draft and obtain new approval for another site.
+
+## Recover a published revision
+
+The [publication index](https://github.com/ai3d-dev/worldneverends/blob/delivery/published/index.json) maps coordinates to accepted commits and digests. Use a fresh full clone of this repository. No app checkout, account, draft database or cache is needed. Use a trusted kit with Node 22+.
+
+```sh
+git fetch origin delivery
+git show origin/delivery:published/index.json
+npm ci --ignore-scripts
+REV=$(git show origin/delivery:published/index.json | node -p 'JSON.parse(require("fs").readFileSync(0)).sites.find(s=>s.coord==="0,0"&&!s.hidden).head')
+node reinflate.mjs "$REV" 0,0
+```
+
+To replay an older revision choose its full `rev` from that site's `records`. The command reads the exact Git blobs, verifies source hashes, rebuilds the Pipe forms and procedural mesh programs, checks geometry and prints a report. The exported `reinflate(rev,coord)` also returns the composition recipe, mesh parts and in-memory Sculta output. See [review and publication](REVIEW.md).
