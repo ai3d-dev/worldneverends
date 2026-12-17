@@ -1,0 +1,27 @@
+import {readFile} from 'node:fs/promises'
+import {createServer} from 'node:http'
+import {local} from './recipe.mjs'
+
+const [, ,command,coord]=process.argv
+if(!['preview','validate'].includes(command)) throw Error('Expected preview or validate')
+const recipe=coord ? await local(coord) : await local('1,-1',true)
+console.log('Valid',recipe.coord)
+if(command==='preview'){
+  const html=await readFile(new URL('./preview.html',import.meta.url))
+  const script=await readFile(new URL('./preview.js',import.meta.url))
+  const server=createServer((req,res)=>{
+    if(req.headers.host!=='127.0.0.1:'+server.address().port) return res.writeHead(403).end()
+    const asset=new Map([
+      ['/',['text/html',html]],['/preview.js',['text/javascript',script]],
+      ['/recipe',['application/json',JSON.stringify(recipe)]]
+    ]).get(req.url)
+    if(!asset||req.method!=='GET') return res.writeHead(404).end()
+    res.writeHead(200,{
+      'Content-Type':asset[0]+'; charset=utf-8',
+      'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+      'Cross-Origin-Resource-Policy':'same-origin','Cache-Control':'no-store',
+      'X-Content-Type-Options':'nosniff'
+    }).end(asset[1])
+  })
+  server.listen(0,'127.0.0.1',()=>console.log('http://127.0.0.1:'+server.address().port))
+}

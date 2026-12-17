@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "submission": "closed",
+  "guide": "README.md",
+  "schema": "schema.json",
+  "example": "examples/worlds/1/-1/",
+  "pattern": "worlds/{x}/{y}/",
+  "files": ["world.json", "forms.pipe"],
+  "validate": "node cli.mjs validate {x},{y}",
+  "preview": "node cli.mjs preview {x},{y}",
+  "previewMode": "instance-bounds",
+  "engine": "sculta@0.4.7",
+  "upstream": "72f85d57e766fcaab7cf7d23e638c77cd653566a",
+  "wasmSha256": "480b64e43733e04c195a6591792a0e42acb9086bc082c122cec5c95818f7b7f9",
+  "validatorSha256": "2d1926a33ed518357c7cab7172cffa002391d17f656ef93dd7b25494c694ffa3",
+  "policySha256": "889408becf670948e02c3fbb4a0d4692d7e73c8bc5516265aaacbcac601fedb9",
+  "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4"
+}
