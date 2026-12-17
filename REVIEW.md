@@ -1,16 +1,30 @@
-# Maintainer checks
+# Reviewed publication
 
-The included workflow runs only for PRs targeting main. It checks out the exact trusted base using a pinned action with read-only repository access and no persisted credentials. It fetches the synthetic merge as Git data, checks both parent IDs, rejects changes outside one package, and reads regular blobs directly. Never check out the candidate or execute its scripts. Never give this job deployment permissions. No secrets, uploads, caches or package installation are required. Use disposable hosted runners.
+Only reviewed content belongs in public Git. Never upload a private draft or its history. Obtain the author's authenticated approval for the exact package, address, base, attribution, rights and public visibility before opening a clean content PR. Keep the approval identity and any credentials outside this repository. Resolve reuse terms, identity, ownership and moderation with the maintainer. Owner-only changes fail closed.
 
-To repeat with all three commits present in an isolated trusted clone at the reviewed base, run `node check-merge.mjs BASE_SHA HEAD_SHA MERGE_SHA` using full lowercase commit hashes. The test suite also exercises local Git trees and atomic reference updates.
+## Review a content-only pull request
 
-This is preflight only. Before enabling acceptance:
+Use a trusted copy of the kit from the current main branch. Protect main, delivery and workflow definitions from contributor writes, require current review on main and dismiss stale approvals. Never accept unrelated paths or automatically merge. A PR can propose changes to its own workflow, so independently repeat verification with trusted tooling. The read-only preflight checks out the base and reads the synthetic merge as Git data. No PR code, writes, uploads or deployment secrets are needed. Use disposable runners with resource limits. The static validator and reconstruction check do not replace isolation, traversal, visual and rights review.
 
-* Protect main and the checker outside contributor control. Require current-base verification against the exact merge tree, maintainer review, dismissal of stale approvals and a separate trusted status tied to the candidate commit. A pull_request_target result alone can refer to the base. Check the checker revision and reject unexpected branch movement. Avoid direct pushes. Test the first external fork and publication trigger.
-* Verify the human receipt, exact package digest, submitter identity, accepted ownership, reserved addresses, rights, moderation and published parent from trusted records. Git ancestry alone cannot prove publication. Owner-only edits fail closed here. Implement a separately authorized owner pathway before accepting them. Keep policy changes separate.
-* Independently reconstruct in a resource-bounded sandbox without host access. Verify output, memory, draw calls, traversal, cancellation and recovery. Keep playback restricted to trusted examples while isolation remains unresolved. Review public history and grant of reuse before accepting content.
-* Stage a release from the protected commit with a separate content publisher. Only advance the live index if the expected previous revision is still current. Verify direct and pinned links, lineage, removal, cache refresh and rollback. Preserve losing drafts privately.
+For an approved PR, fetch the current synthetic merge and verify its exact parents. Use full lowercase Git IDs. Run reconstruction on an isolated read-only runner with Node 22+ and the pinned lockfile.
 
-## Distribution
+```sh
+git fetch origin refs/pull/NUMBER/merge
+MERGE=$(git rev-parse FETCH_HEAD)
+npm ci --ignore-scripts
+node verify.mjs "$BASE" "$HEAD_SHA" "$MERGE"
+```
 
-This kit uses Node built-ins and browser Canvas. It includes the recipe vocabulary, static parser and composition preview. It ships no Sculta runtime, wrapper, generated geometry or private player. [Sculta v0.4.7](https://github.com/wrong-nebula/sculta/tree/72f85d57e766fcaab7cf7d23e638c77cd653566a) declares GPL-3.0-or-later. The recorded WASM digest is for identification only. Before distributing an affected build review actual licenses, notices, combined-work scope, reproducible build instructions and complete corresponding source. This baseline grants no additional reuse rights.
+Only a trusted maintainer may stage a review. Compare the recipe digest to the independent approval. Verify the orthographic WebP was generated from that revision. Run in the trusted checkout with write access to delivery. This publishes the approved image and a receipt binding the base, PR head, merged tree, source digest and miniature digest. It does not expose any new atlas entry.
+
+```sh
+node publish.mjs review "$MERGE" "$APPROVED_DIGEST" "$WEBP_PATH"
+```
+
+Use a two-parent merge commit at that exact head, with no base change. The main push triggers an independent read-only rebuild. A separate job uses only trusted code from the prior base and built-in Node modules to verify the release and fast-forward delivery. It has no app or Cloudflare credentials. Inspect the run and verify both the coordinate and its pinned link. Publication is complete only once the accepted SHA is visible in the index. Verify live playback separately.
+
+If a job fails, rerun after resolving the cause. For manual recovery, fetch main and delivery into an isolated trusted checkout, repeat verification against the actual merge and run `node publish.mjs publish "$ACCEPTED_SHA"`. Retry in first-parent order. Concurrent writes cannot overwrite each other. Already published heads are idempotent. Older revisions stay in each site's records. A hidden site reserves the coordinate and exposes no records to the player. Removing public access does not erase Git history.
+
+## Storage and distribution
+
+Git history on main contains the reconstructible packages. The delivery branch holds review receipts, derived WebP images and a metadata-only index. Never place compiled geometry, player code, credentials or draft records in delivery. No R2 account is needed for recovery. A local reconstruction installs the upstream [Sculta v0.4.7](https://github.com/wrong-nebula/sculta/tree/72f85d57e766fcaab7cf7d23e638c77cd653566a) package, which declares GPL-3.0-or-later. Its WASM digest is verified before reconstruction. This kit does not redistribute that binary or grant additional reuse rights.
