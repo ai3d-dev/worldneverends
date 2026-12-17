@@ -1,4 +1,5 @@
 import { validatePipe } from './engine/policy.js'
+import { checkMesh } from './engine/mesh.js'
 
 const num = (minimum = -1e6, maximum = 1e6) => ({type:'number',minimum,maximum})
 const n = num(), positive = {...num(),exclusiveMinimum:0}
@@ -15,15 +16,31 @@ const dict = (additionalProperties,maxProperties) => ({type:'object',propertyNam
 const color = pattern('^#[a-fA-F0-9]{6}$')
 const coord = pattern('^(?:0|-?[1-9][0-9]{0,15}),(?:0|-?[1-9][0-9]{0,15})$')
 const pose = tuple(n,n,n,n,n)
-const shape = [id,id,n,n,n,positive,positive,positive]
+const meshName = pattern('^(?!(?:__proto__|__defineGetter__|__defineSetter__|__lookupGetter__|__lookupSetter__|constructor|prototype|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)[a-zA-Z_][a-zA-Z0-9_]{0,63}$')
+const shape = [meshName,id,n,n,n,positive,positive,positive]
+const surface = record({
+  kind:{enum:['timber','bronze','limewash','masonry','shingles','fabric','glass','stone','brass','water','plain']},
+  scale:num(.005,5000),roughness:num(0,1),metalness:num(0,1),bump:num(0,1)
+})
+surface.properties.uv = {type:'boolean'}
+const environment = record({
+  sun:color,sky:color,haze:num(0,.2),ambient:num(0,10),exposure:num(.1,4)
+})
+const files = (forms,scene) => ({
+  ...record({'forms.pipe':forms,'scene.pipe':scene}), required:['forms.pipe']
+})
+const sha256 = pattern('^[a-f0-9]{64}$')
 const fields = {
   version:exact(1), coord, title:text(120), description:text(2000), credit:text(300),
   rights:text(500), editPolicy:{enum:['owner','open']},
   parent:choice(exact(null),record({coord,rev:pattern('^[a-f0-9]{40}(?:[a-f0-9]{24})?$')})),
   seed:integer,engine:exact('sculta@0.4.7'),units:exact('m'),
-  sources:record({'forms.pipe':{type:'string',maxLength:32768}}),
-  hashes:record({'forms.pipe':pattern('^[a-f0-9]{64}$')}),entry:exact('forms.pipe'),
+  sources:files({type:'string',maxLength:32768},{type:'string',maxLength:65536}),
+  hashes:files(sha256,sha256),entry:exact('forms.pipe'),
   materials:dict(choice(color,tuple(color,num(0,100)),tuple(color,num(0,100),num(0,1))),150),
+  slots:{...dict(list(id,16,1),16),propertyNames:meshName,minProperties:0},
+  programs:{...dict({type:'string',maxLength:131072},16),propertyNames:meshName,minProperties:0},
+  surfaces:{...dict(surface,150),minProperties:0},environment,
   objects:list(choice(tuple(...shape),tuple(...shape,n,n,n)),24000,1),
   lights:list(tuple(n,n,n,color,num(0,1e5),num(0)),30),
   animation:list(tuple({...integer,minimum:0},{enum:['spin','bob']},n,n),24000),
@@ -33,7 +50,7 @@ const fields = {
   views:dict(pose,64),mini:tuple(n,n,n,positive,n,n)
 }
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>k!=='animation')
+schema.required = schema.required.filter(k=>!['animation','programs','slots','surfaces','environment'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -58,6 +75,8 @@ function issue(s,v,path){
       const error=issue(child,v[key],path+'.'+key)
       if(error) return error
     }
+  }else if(s.type==='boolean'){
+    if(typeof v!=='boolean') return path
   }else if(s.type==='string'){
     if(typeof v!=='string'||!v.trim()||!v.isWellFormed()||v.length>s.maxLength||
        (s.pattern&&!new RegExp(s.pattern).test(v))) return path
@@ -76,7 +95,18 @@ export async function hash(source){
   const bytes=await crypto.subtle.digest('SHA-256',encode(source))
   return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
 }
-export async function validate(recipe){
+// Exact trusted digest is mandatory. Lexical checks are defense in depth only.
+async function validateScene(recipe,reviewed) {
+  const scene=recipe.sources['scene.pipe'], expected=recipe.hashes['scene.pipe']
+  if(scene===undefined&&expected===undefined) return
+  if(!scene||!expected||encode(scene).length>65536||await hash(scene)!==expected)
+    throw Error('Scene declaration, size or SHA-256 mismatch')
+  if(!reviewed.has(expected)) throw Error('Scene requires independent review')
+  const external=/\b(?:read|write|save|open|load|import|export|include|require|fetch|embed|file|texture|image|asset|decode)(?:_[a-z0-9_]+)?\s*\(/i
+  if(external.test(scene)||/\b(?:include|import|require)\s|\b(?:base64|data\s*:)|\b[a-z][a-z0-9+.\-]*:|[\x00-\x08\x0b\x0c\x0e-\x1f]/i.test(scene))
+    throw Error('External or embedded data is forbidden')
+}
+export async function validate(recipe,{reviewed=new Set()}={}){
   if(encode(JSON.stringify(recipe)).length>5242880) throw Error('Package exceeds 5 MiB')
   const error=issue(schema,recipe,'recipe')
   if(error) throw Error('Invalid '+error)
@@ -85,7 +115,27 @@ export async function validate(recipe){
   const source=recipe.sources[recipe.entry]
   if(encode(source).length>32768||await hash(source)!==recipe.hashes[recipe.entry])
     throw Error('Source size or SHA-256 mismatch')
-  const names=new Set(validatePipe(source))
+  await validateScene(recipe,reviewed)
+  const inputs=new Set(validatePipe(source))
+  const names=new Set(inputs)
+  const programs=Object.entries(recipe.programs??{})
+  let bytes=0
+  for(const [name,code] of programs){
+    if(names.has(name)) throw Error('Mesh program shadows a Pipe shape')
+    names.add(name)
+    bytes+=encode(code).length
+    if(bytes>131072) throw Error('Mesh programs exceed 128 KiB')
+  }
+  for(const [,code] of programs) {
+    if(checkMesh(code).inputs.some(name=>!inputs.has(name))) throw Error('Unknown Pipe input')
+  }
+  for(const [name,slots] of Object.entries(recipe.slots??{})){
+    if(!Object.hasOwn(recipe.programs??{},name)) throw Error('Material slots require a mesh program')
+    if(slots.some(id=>!Object.hasOwn(recipe.materials,id))) throw Error('Unknown material in slots')
+  }
+  for(const name of Object.keys(recipe.surfaces??{})){
+    if(!Object.hasOwn(recipe.materials,name)) throw Error('Unknown material in surfaces')
+  }
   recipe.objects.forEach(([shape,material],i)=>{
     if(!names.has(shape)||!Object.hasOwn(recipe.materials,material))
       throw Error('Unknown shape or material at objects['+i+']')

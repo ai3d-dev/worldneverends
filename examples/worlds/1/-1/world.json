@@ -317,5 +317,35 @@
     18,
     0.5,
     0.6
-  ]
+  ],
+  "surfaces": {
+    "clay": {
+      "kind": "masonry",
+      "scale": 1.5,
+      "roughness": 0.85,
+      "metalness": 0,
+      "bump": 0.3
+    },
+    "gold": {
+      "kind": "brass",
+      "scale": 0.5,
+      "roughness": 0.25,
+      "metalness": 0.8,
+      "bump": 0.06
+    },
+    "stone": {
+      "kind": "stone",
+      "scale": 1,
+      "roughness": 0.65,
+      "metalness": 0.05,
+      "bump": 0.2
+    }
+  },
+  "environment": {
+    "sun": "#ffdfb8",
+    "sky": "#a5c5ff",
+    "haze": 0.015,
+    "ambient": 1.2,
+    "exposure": 1
+  }
 }

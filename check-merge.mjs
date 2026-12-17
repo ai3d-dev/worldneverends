@@ -1,6 +1,6 @@
 // Run from trusted base with an isolated Git object store. Never check out PR files.
 import { execFileSync } from 'node:child_process'
-import { filenames,limit,unpack,worldPath } from './recipe.mjs'
+import { basicFiles,filenames,limit,unpack,worldPath } from './recipe.mjs'
 import { coordinate } from './validate.mjs'
 
 function git(...args){
@@ -15,13 +15,14 @@ async function read(commit,coord){
   const dir=worldPath(coord)
   const files=records('ls-tree','-z','-r','-l',commit,'--',dir)
   if(!files.length) return null
-  if(files.length!==2) throw Error('Unexpected file count')
+  const expected=files.length===2?basicFiles:filenames
+  if(files.length!==expected.length) throw Error('Unexpected file count')
   const buffers=files.map((file,i)=>{
     const m=/^100644 blob ([a-f0-9]{40}) +([0-9]+)\t([^\n]+)$/.exec(file)
-    if(!m||+m[2]>limit||m[3]!==dir+'/'+filenames[i]) throw Error('Unsafe recipe file')
+    if(!m||+m[2]>limit||m[3]!==dir+'/'+expected[i]) throw Error('Unsafe recipe file')
     return git('cat-file','blob',m[1])
   })
-  return unpack(coord,buffers[1],buffers[0])
+  return unpack(coord,buffers.at(-1),buffers[0],buffers.length===3?buffers[1]:undefined)
 }
 async function check(base,head,merge){
   if(![base,head,merge].every(s=>/^[0-9a-f]{40}$/.test(s))) throw Error('Need exact commits')

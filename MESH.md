@@ -1,0 +1,74 @@
+# Writing mesh programs
+
+Mesh language v1 creates **one indexed mesh per source string**. Set `recipe.programs.ribbon` to a source string, then instantiate it with `["ribbon","silk",0,2,0,1,1,1]` in `objects`. Create the material in the recipe. Use separate instances of the same mesh for repeated parts. The app stores the program in the recipe digest and rebuilds the mesh on the visitor’s computer. The interpreter does not evaluate JavaScript.
+
+## A woven arc
+
+This complete source generates a double-curved surface whose outer edge ripples. A second pass perturbs its positions using seeded noise. The same algorithm can produce an awning, a sail, or a sculptural canopy by changing the parameters. Winding faces upward exposes its top side. To render both sides select a two-sided material where supported.
+
+```mesh
+let across=48;
+let deep=12;
+fn arch(u,v) {
+  let wave=sin(10*pi*u)*v*v;
+  return 1.6*sin(pi*u)-0.35*sin(pi*v)+0.22*wave;
+}
+for j in 0..deep+1 {
+  let v=j/deep;
+  for i in 0..across+1 {
+    let u=i/across;
+    let k=vertex(6*u-3,arch(u,v),3*v-1.5);
+    uv(u,v);
+    color(0.55+0.4*u,0.23+0.4*v,0.15);
+    attr(weave,u,v);
+    if(i>0 && j>0) {
+      let a=k-across-2;
+      quad(a,a+across+1,k,a+1);
+    }
+    if(i>0 && j==deep) { edge(k-1,k); }
+  }
+}
+for i in 0..count() {
+  let d=noise(vx(i)*3,0,vz(i)*3)-0.5;
+  setpos(i,vx(i),vy(i)+0.04*d,vz(i));
+}
+```
+
+The result has 637 vertices, 1,152 triangles and 48 explicit edges. No tessellation routine is built into the language. The author decides which vertices connect, the winding and seams. General attributes and explicit edges are data for tools and renderers. They do not automatically produce a shader or line overlay.
+
+## Reading Sculta
+
+This example transforms the positions and copies the topology of a named Sculta part `box`. The buffers are already in Y-up metres. Avoid applying a second coordinate conversion.
+
+```mesh
+for i in 0..nv(box) {
+  let a=py(box,i)*1.2;
+  let x=px(box,i);
+  let z=pz(box,i);
+  vertex(x*cos(a)-z*sin(a),py(box,i),x*sin(a)+z*cos(a));
+}
+for f in 0..ni(box)/3 {
+  let i=f*3;
+  tri(idx(box,i),idx(box,i+1),idx(box,i+2));
+}
+```
+
+Use `nv(part)` for vertex count, `ni(part)` for index count, `idx(part,i)` for one index and `px/py/pz(part,i)` or `nx/ny/nz(part,i)` for vertex coordinates and normals. The part name is a bare identifier. Inputs are read-only. A program cannot request files, URLs or arbitrary objects.
+
+## Language reference
+
+- Program text is ASCII, with `//` or `#` line comments. Names use letters, digits and underscores, up to 64 characters, and cannot start with a digit. Numbers support decimals and exponents. Use semicolons after calls, assignments, declarations and returns.
+- `let x=2;` declares a mutable scalar. `x=x+1;` assigns it. `array a[32]; a[0]=x;` declares zero-filled scratch memory. Array indices must be in range and integral. Names have lexical block scope. Each execution of an array declaration consumes its full allocation from the program budget.
+- `for i in 0..n { ... }` evaluates integer endpoints once, walks upward and excludes the end. The counter is read-only. `if(x<0){ ... }else{ ... }` branches on nonzero values. There is no unbounded loop construct.
+- `fn sq(x){ return x*x; }` declares a top-level function. Declare functions and variables before use. Functions can update earlier globals. Falling through returns zero. Recursive calls and forward calls are unavailable. Functions support up to 16 numeric arguments.
+- Operators from high to low precedence are unary `- + !`, then `* / %`, then `+ -`, comparisons `< > <= >=`, equality `== !=`, short-circuit `&&`, and short-circuit `||`. Comparisons and logical results are numeric 0 or 1. Use `pow(x,y)` for powers.
+- Math uses radians and doubles. Constants are `pi` and the unsigned low 32 bits of `seed`. Unary functions include `sin cos tan asin acos atan sqrt cbrt abs floor ceil round sign exp log fract`. Other functions include `atan2(y,x)`, `min(a,b)`, `max(a,b)`, `hypot(x,y,z)`, `lerp(a,b,t)`, `clamp(x,lo,hi)`, `rand()` for a seeded sequence and `noise(x,y,z)` for seeded smooth value noise in [0,1).
+- `vertex(x,y,z)` emits a point and returns its zero-based index. `count()`, `vx(i)`, `vy(i)`, `vz(i)`, `setpos(i,x,y,z)` access previously emitted vertices. `edge(i,j)`, `tri(i,j,k)`, and `quad(a,b,c,d)` add topology. A quad splits along a–c. Indices can reference later vertices but must resolve by the end.
+- Use `material(slot);` to select an integer slot 0 through 15 for subsequent triangles and quads. The default slot is 0. For example, with `recipe.slots.ribbon=["silk","brass"]`, use `material(1); tri(0,1,2); material(0);` to make one brass triangle and switch back to silk. Slot selection persists across function calls.
+- After each vertex, optionally call `normal(x,y,z)`, `uv(u,v)`, `color(r,g,b)` in linear [0,1], or `attr(name,x,...)` for one to four scalar components. Each channel you use must be set once for every vertex, in order. Normals are normalized. Omit them to generate area-weighted smooth normals. Duplicate vertices for sharp seams.
+
+## Integration and limits
+
+Use `checkMesh(source)` for static syntax, scope and call checks. It returns `{inputs}` containing referenced part names. Use `buildMesh(source,{seed,inputs})` in a disposable worker with an external timeout. Pass an array of named Sculta parts with position, index and optional normal buffers. The function returns Float32 position and normal arrays, Uint32 triangle indices under index, optional per-triangle Uint8 slot indices under faceMaterials, optional UVs under uv, RGB under color, Uint32 pairs under edges, custom attributes as `{name:{size,array}}`, and fuel used. A static pass cannot prove a program will finish within its budget.
+
+Per program, the interpreter caps ASCII source at 131,072 bytes, tokens at 32,768, syntactic nesting and function calls at depth 32, runtime expressions at depth 128, cumulative scratch at 65,536 numbers, and work at 5,000,000 fuel units. Expressions, statements, loop iterations and scratch allocations consume fuel. Noise costs 15 additional units. Numeric results must be finite with magnitude at most 10¹². Position components must stay within ±10,000 metres. Output is bounded at 100,000 vertices, 180,000 triangles, 100,000 edges and eight custom components per vertex. World-level limits can be lower. Validate total bytes, computation, geometry and draw calls across all programs and instances before playback.

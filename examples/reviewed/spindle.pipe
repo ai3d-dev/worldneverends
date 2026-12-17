@@ -1,0 +1,6 @@
+units("mm")
+def turned(r,h) = revolve([(r,0),(r,h*0.04),(0.8*r,h*0.06),(0.72*r,h*0.12),(0.45*r,h*0.21),(0.27*r,h*0.45),(0.29*r,h*0.56),(0.52*r,h*0.76),(0.73*r,h*0.83),(0.73*r,h*0.91),(r,h*0.94),(r,h)],segs=24)
+_flute = turned(370,3600) | smooth(35) | unwrap() | tangents() | vcolor(low=(0.43,0.54,0.62),high=(1,1,1)) | mat("celadon",color=(0.15,0.64,0.65),metallic=0.34,roughness=0.25) | mat("ormolu",faces=top,color=(1,0.63,0.15),metallic=0.61,roughness=0.18)
+inst(_flute,at=[(6800*cos(360*i/24),6800*sin(360*i/24),0) for i in range(24)],group="oratorio/gallery",name="flute")
+_rim = torus(6800,118,segs=96,rings=12) | smooth(55) | mat("bronze",color=(0.95,0.54,0.24),metallic=0.54,roughness=0.25)
+inst(_rim,at=[(0,0,120),(0,0,3460),(0,0,3690)],group="oratorio/gallery",name="band")

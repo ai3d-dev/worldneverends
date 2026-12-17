@@ -31,7 +31,7 @@ test('unsafe sources, missing geometry, upload and budget',async()=>{
   }
   await assert.rejects(unpack('1,-1',world,Buffer.from([255])))
 })
-test('inspect untrusted merges without running their tree and race two claims',()=>{
+test('inspect untrusted merges without running their tree and race two claims',async()=>{
   const dir=mkdtempSync(join(tmpdir(),'recipe-'))
   const run=(cmd,...args)=>execFileSync(cmd,args,{cwd:dir,stdio:'pipe'}).toString().trim()
   const git=(...args)=>run('git',...args)
@@ -70,11 +70,109 @@ test('inspect untrusted merges without running their tree and race two claims',(
     unlinkSync(join(folder,'forms.pipe'))
     symlinkSync('world.json',join(folder,'forms.pipe'))
   }))
+  const spindle=readFileSync('examples/reviewed/spindle.pipe','utf8')
+  const hashes={...data.hashes,'scene.pipe':await hash(spindle)}
+  claim(root,'reviewed scene',{hashes},folder=>writeFileSync(join(folder,'scene.pipe'),spindle))
+  assert.throws(()=>claim(root,'mismatched scene',{hashes},folder=>writeFileSync(join(folder,'scene.pipe'),spindle+' ')))
   const opened=claim(root,'open',{editPolicy:'open'})
   claim(opened.merge,'accepted',{editPolicy:'open'})
 })
 test('kit pins the shipped validator and vocabulary',async()=>{
   const kit=JSON.parse(readFileSync('kit.json'))
-  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js'}))
+  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',reviewed:'engine/reviewed.js'}))
     assert.equal(await hash(readFileSync(file,'utf8')),kit[name+'Sha256'])
+})
+
+test('bounded procedural surfaces and environment preserve old recipes', async()=>{
+  const appearance={
+    surfaces:{stone:{kind:'masonry',scale:2,roughness:.75,metalness:.1,bump:.25}},
+    environment:{sun:'#fceccc',sky:'#8ab6fe',haze:.02,ambient:1.25,exposure:1}
+  }
+  const recipe={...data,...appearance}
+  const {surfaces:unusedSurfaces,environment:unusedEnvironment,...legacy}=recipe
+  await validate(legacy)
+  await validate(recipe)
+  const {stone}=recipe.surfaces
+  for(const kind of ['timber','bronze','limewash','masonry','shingles','fabric','glass','stone','brass','water','plain']){
+    await validate({...recipe,surfaces:{stone:{...stone,kind}}})
+  }
+  for(const change of [{kind:'shader'},{uv:1},{uv:'true'},{scale:.004},{scale:5001},{bump:-1},{roughness:2},{metalness:NaN},{texture:'file://example'}]){
+    await assert.rejects(validate({...recipe,surfaces:{stone:{...stone,...change}}}))
+  }
+  for(const surfaces of [{unknown:stone},{stone:{}},{stone:null},null,[]]){
+    await assert.rejects(validate({...recipe,surfaces}))
+  }
+  for(const change of [{ambient:-1},{sun:'red'},{sky:'#abc'},{exposure:4.01},{haze:.201},{shader:'custom'}]){
+    await assert.rejects(validate({...recipe,environment:{...recipe.environment,...change}}))
+  }
+  await assert.rejects(validate({...recipe,environment:{}}))
+  await validate({...recipe,surfaces:{stone:{...stone,scale:.005,bump:0,metalness:1,uv:true}},
+    environment:{...recipe.environment,haze:.2,exposure:.1,ambient:10}})
+})
+
+test('scene requires independent trust and exact, matching declarations',async()=>{
+  const pack=async source=>({...data,
+    sources:{...data.sources,'scene.pipe':source},
+    hashes:{...data.hashes,'scene.pipe':await hash(source)}
+  })
+  const code='units("mm")\nspire = box(12,22,31)\n'
+  const scene=await pack(code)
+  const trusted={reviewed:new Set([await hash(code)])}
+  await assert.rejects(validate(scene),/independent/)
+  await validate(scene,trusted)
+  await assert.rejects(validate({...scene,sources:data.sources},trusted))
+  await assert.rejects(validate({...scene,hashes:data.hashes},trusted))
+  await assert.rejects(validate({...scene,hashes:{...scene.hashes,'scene.pipe':'0'.repeat(64)}},trusted))
+  for(const bad of ['load_scene("asset.glb")','read_glb_parts("test")','import("file")','write("name")',
+    'include "shape.pipe"','data:text/plain;base64,aA==','https://site.invalid','file:scene.glb','blob:foo','a'.repeat(65537)]){
+    await assert.rejects(validate(await pack(bad),{reviewed:new Set([await hash(bad)])}))
+  }
+})
+test('program names, references and cumulative budget',async()=>{
+  const source='vertex(0,0,0); vertex(1,0,0); vertex(0,1,0); tri(0,1,2);'
+  const recipe={...data,programs:{_fin:source},objects:[['_fin','stone',0,0,0,1,1,1]]}
+  await validate(recipe)
+  await assert.rejects(validate({...recipe,programs:{}}))
+  for(const name of ['box','a-b','0','__proto__','prototype','constructor','../../','x'.repeat(65)]){
+    await assert.rejects(validate({...data,programs:{[name]:source}}))
+  }
+  for(const programs of [
+    {f:'import("file")'}, {f:'process.exit()'}, {f:'while(true){}'}, {f:'let n=nv(missing); vertex(n,0,0);'},
+    Object.fromEntries(Array.from({length:17},(_,i)=>['shape'+i,source])),
+    {a:source.padEnd(65536),b:source.padEnd(65537)}
+  ]) await assert.rejects(validate({...data,programs}))
+})
+test('documentation mesh builds with complete UVs',async()=>{
+  const {buildMesh}=await import('./engine/mesh.js')
+  const rosette=readFileSync('README.md','utf8').split('const rosette = `')[1].split('`')[0]
+  const mesh=buildMesh(rosette)
+  assert.equal(mesh.position.length,65*3)
+  assert.equal(mesh.index.length,64*3)
+  assert.equal(mesh.uv.length,65*2)
+})
+test('language reference examples reconstruct a surface and transform a Pipe input',async()=>{
+  const {buildMesh}=await import('./engine/mesh.js')
+  const [woven,twist]=[...readFileSync('MESH.md','utf8').matchAll(/```mesh\n([\s\S]*?)\n```/g)].map(m=>m[1])
+  const surface=buildMesh(woven)
+  assert.equal(surface.position.length,637*3)
+  assert.equal(surface.index.length,1152*3)
+  assert.equal(surface.edges.length,48*2)
+  const transformed=buildMesh(twist,{inputs:[{...surface,name:'box'}]})
+  assert.deepEqual(transformed.index,surface.index)
+  assert.notDeepEqual(transformed.position,surface.position)
+})
+test('documented Pipe primitives are valid',async()=>{
+  const {validatePipe}=await import('./engine/policy.js')
+  const source=readFileSync('README.md','utf8').split('```text\n')[1].split('```')[0]
+  assert.deepEqual(validatePipe(source),['quilt','rail','cutout'])
+})
+test('material slots require a program and known materials',async()=>{
+  const programs={fin:'vertex(0,0,0); vertex(1,0,0); vertex(0,1,0); tri(0,1,2);'}
+  const recipe={...data,programs,slots:{fin:['stone','gold']}}
+  await validate(recipe)
+  await validate({...recipe,slots:{fin:Array(16).fill('stone')}})
+  for(const slots of [{box:['stone']},{fin:[]},{fin:Array(17).fill('stone')},{fin:['unknown']},{fin:[1]}]){
+    await assert.rejects(validate({...recipe,slots}))
+  }
+  await assert.rejects(validate({...data,slots:recipe.slots}))
 })
