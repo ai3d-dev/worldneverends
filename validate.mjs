@@ -40,8 +40,13 @@ const files = (forms,scene) => ({
   ...record({'forms.pipe':forms,'scene.pipe':scene}), required:['forms.pipe']
 })
 const sha256 = pattern('^[a-f0-9]{64}$')
+const aiCredit = {...record({name:text(120),model:text(120),role:text(200)}),required:['name']}
+const citation = {
+  ...record({authors:list(text(120),16,1),ai:list(aiCredit,8,1),year:{...integer,minimum:1000,maximum:9999}}),
+  required:[],anyOf:[{required:['authors']},{required:['ai']}]
+}
 const fields = {
-  version:exact(1), coord, title:text(120), description:text(2000), credit:text(300),
+  version:exact(1), coord, title:text(120), description:text(2000), credit:text(300), citation,
   rights:text(500), editPolicy:{enum:['owner','open']},
   parent:choice(exact(null),record({coord,rev:pattern('^[a-f0-9]{40}(?:[a-f0-9]{24})?$')})),
   seed:integer,engine:exact('sculta@0.4.7'),units:exact('m'),
@@ -65,11 +70,11 @@ for(const key of ['programs','slots','materials','floors','walls','style']){
 }
 fields.variants = {...dict(variant,3),minProperties:0}
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['animation','programs','slots','surfaces','environment','style','variants'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','animation','programs','slots','surfaces','environment','style','variants'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
-  if(s.anyOf) return s.anyOf.some(o=>!issue(o,v,path)) ? null : path
+  if(s.anyOf&&!s.type) return s.anyOf.some(o=>!issue(o,v,path)) ? null : path
   if('const' in s) return s.const===v ? null : path
   if(s.enum) return s.enum.includes(v) ? null : path
   if(s.type==='array'){
@@ -83,6 +88,7 @@ function issue(s,v,path){
     const keys=Object.keys(v)
     if(keys.length<s.minProperties||keys.length>s.maxProperties) return path
     for(const key of s.required??[]) if(!Object.hasOwn(v,key)) return path+'.'+key
+    if(s.anyOf&&!s.anyOf.some(o=>o.required.every(key=>Object.hasOwn(v,key)))) return path
     for(const key of keys){
       if(s.propertyNames && issue(s.propertyNames,key,path)) return path+' key'
       const child=s.properties&&Object.hasOwn(s.properties,key)?s.properties[key]:s.additionalProperties

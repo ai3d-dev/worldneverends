@@ -1,5 +1,6 @@
 // Run from trusted base with an isolated Git object store. Never check out PR files.
 import {pathToFileURL} from 'node:url'
+import {isDeepStrictEqual} from 'node:util'
 import { execFileSync } from 'node:child_process'
 import { basicFiles,filenames,limit,unpack,worldPath } from './recipe.mjs'
 import { coordinate } from './validate.mjs'
@@ -13,17 +14,25 @@ function records(...args){
   return bytes.toString().split('\0').slice(0,-1)
 }
 
-// Maintainer approval for the exact Sunken Globe repair. The trusted base
+// Maintainer approvals for exact Sunken Globe revisions. The trusted base
 // carries the approval and the content branch carries only the revised recipe.
-const globeRepair = {
-  head:'02c4a8d7010026dfead60d25ce71dbc3f3a85a20',
-  priorTree:'07314bc9b2498eb2f53f86aa0cc982c71bf22e66',
-  repairedTree:'b6a2561c23747d382372c0629bc3b4222796c011'
-}
+const globeRevisions = [
+  {
+    head:'02c4a8d7010026dfead60d25ce71dbc3f3a85a20',
+    priorTree:'07314bc9b2498eb2f53f86aa0cc982c71bf22e66',
+    nextTree:'b6a2561c23747d382372c0629bc3b4222796c011'
+  },
+  {
+    head:'a667e9e7cd78eddb81cb8ebe968da223f66adc5e',
+    priorTree:'b6a2561c23747d382372c0629bc3b4222796c011',
+    nextTree:'4f27e91f052fbce696c2d14aa42bb49a97f12864'
+  }
+]
 function ownerRevisionApproved(coord,base,head,merge){
-  if(coord!=='1,0'||head!==globeRepair.head) return false
+  const approved=coord==='1,0'&&globeRevisions.find(item=>item.head===head)
+  if(!approved) return false
   const treeAt=commit=>git('rev-parse',commit+':'+worldPath(coord)).toString().trim()
-  return treeAt(base)===globeRepair.priorTree&&treeAt(merge)===globeRepair.repairedTree
+  return treeAt(base)===approved.priorTree&&treeAt(merge)===approved.nextTree
 }
 
 async function read(commit,coord){
@@ -51,7 +60,8 @@ export async function check(base,head,merge){
   if(!next) throw Error('Deletion denied')
   const prior=await read(base,coord)
   if(prior) {
-    if(prior.editPolicy!=='open'&&!ownerRevisionApproved(coord,base,head,merge))
+    const needsOwner=prior.editPolicy!=='open'||!isDeepStrictEqual(prior.citation,next.citation)
+    if(needsOwner&&!ownerRevisionApproved(coord,base,head,merge))
       throw Error('Owner-only change requires separate authorization')
     for(const key of ['editPolicy','credit','rights','parent']){
       if(JSON.stringify(prior[key])!==JSON.stringify(next[key])) throw Error('Protected field changed')

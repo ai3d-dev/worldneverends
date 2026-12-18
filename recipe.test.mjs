@@ -25,6 +25,20 @@ test('schema matches distribution and canonical addresses',()=>{
   assert.equal(coordinate('0,-9007199254740991'),'0,-9007199254740991')
   for(const bad of ['01,1','1,-0','0,+1','0,0/..','1,2\n','9007199254740992,0']) assert.throws(()=>coordinate(bad))
 })
+test('citations allow public authors and named AI tools without changing the required credit',async()=>{
+  const authors=['Workshop'], ai=[{name:'Assistant',model:'v1',role:'Scene revisions'}]
+  for(const citation of [{authors},{ai:[{name:'Assistant'}]},{authors,ai,year:2026}]){
+    const recipe=await validate({...data,citation})
+    assert.notEqual(digest(recipe),digest(data))
+  }
+  for(const citation of [
+    {},{year:2026},{authors,year:'2026'},{authors,year:2026.5},{authors,year:999},{ai,year:10000},
+    {authors:[]},{authors:[' ']},{authors:['x'.repeat(121)]},{authors:Array(17).fill('Author')},
+    {authors,ai:[]},{ai:[{}]},{ai:[{name:'X',model:' '}]},{ai:[{name:'X',role:'x'.repeat(201)}]},
+    {ai:Array(9).fill(ai[0])},{ai:[{name:'X',secret:'private'}]},{authors,other:'extra'}
+  ]) await assert.rejects(validate({...data,citation}),/recipe.citation/)
+  await assert.rejects(validate({...data,credit:undefined,citation:{authors,ai}}),/recipe.credit/)
+})
 test('atlas thumbnail settings select the documented orthographic camera',async()=>{
   const {thumbnail}=JSON.parse(readFileSync('kit.json'))
   const preset=JSON.parse(readFileSync(thumbnail.recipe))
@@ -95,6 +109,7 @@ test('inspect untrusted merges without running their tree and race two claims',a
   assert.throws(()=>claim(root,'mismatched scene',{hashes},folder=>writeFileSync(join(folder,'scene.pipe'),spindle+' ')))
   const opened=claim(root,'open',{editPolicy:'open'})
   claim(opened.merge,'accepted',{editPolicy:'open'})
+  assert.throws(()=>claim(opened.merge,'changed authors',{editPolicy:'open',citation:{authors:['Someone else']}}))
   // Full verification is available after installing the pinned geometry dependency.
   if(existsSync('node_modules/sculta-3d')){
     const verify=changes=>{
