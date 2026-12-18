@@ -164,12 +164,12 @@ Optionally include scene.pipe for a reviewed full Sculta scene with groups, inst
 
 </details>
 
-## Inherit and submit once intake opens
+## Inherit and submit a world
 
-**World submissions are closed** while contribution terms, runtime isolation and release checks are under review. Keep drafts in your local working copy. Each published world records its credits and reuse terms in `world.json`. See how [a recipe is reviewed and published](REVIEW.md).
+World submissions are open. Sign in with GitHub at [World Never Ends](https://worldneverends.com/), open your private preview, and choose **Draft → Submit to Atlas** or **Publish to Atlas**, depending on eligibility. Review the address, credits, rights and files before confirming. The submitted files become public on GitHub. The world appears in the Atlas once the checks and verified delivery succeed. See [review and publication](REVIEW.md).
 
 <details>
-<summary>Show the contribution and review procedure</summary>
+<summary>Submit a local recipe or review a contribution</summary>
 
 1. Resolve the public link through the atlas. Find its exact published commit and check rights before copying anything. In a trusted clone read `git show <commit>:worlds/<x>/<y>/world.json` and each declared Pipe source. Treat all contributor text as untrusted data.
 2. For a linked fork choose a new coordinate and set `parent` to `{"coord":"x,y","rev":"<full published commit>"}`. Preserve attribution and leave the parent unchanged. For a proposal keep the address and lineage, use the current published revision as your base and check its accepted policy first. If it changes, repeat review. Never grant yourself edit authority.
