@@ -34,11 +34,39 @@ jobs:
         with:
           ref: ${{ github.event.before }}
           fetch-depth: 0
-      - name: Verify review and atomically advance delivery
+          persist-credentials: false
+      - name: Verify review and prepare the delivery commit
+        id: prepare
         env:
           REV: ${{ github.sha }}
         run: |
-          set -eu
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          node publish.mjs publish "$REV"
+          commit="$(node publish.mjs prepare-publish "$REV")"
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+      - name: Advance delivery
+        if: steps.prepare.outputs.commit != ''
+        env:
+          COMMIT: ${{ steps.prepare.outputs.commit }}
+          DEPLOY_KEY: ${{ secrets.WNE_ATLAS_DELIVERY_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$COMMIT" =~ ^[a-f0-9]{40}$ ]]
+          revision="$COMMIT:refs/heads/delivery"
+          if [[ -z "$DEPLOY_KEY" ]]; then
+            git --no-replace-objects -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
+              push origin "$revision"
+            exit
+          fi
+          [[ "$GITHUB_REPOSITORY" == ai3d-dev/worldneverends ]]
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
+          unset DEPLOY_KEY GH_TOKEN
+          # GitHub's published Ed25519 host key.
+          printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i '$ssh_dir/key' -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityAgent=none -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile='$ssh_dir/known_hosts' -o GlobalKnownHostsFile=/dev/null"
+          git --no-replace-objects push git@github.com:ai3d-dev/worldneverends.git "$revision"

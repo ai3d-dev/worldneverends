@@ -66,13 +66,29 @@ function fixture(t,initial=manifest) {
   const review=(rev=merge,hash=expected)=>release('review',rev,hash,image)
   const reviewAuto=(rev=merge)=>release('review-auto',rev,expected,image)
   const publish=(rev=merge)=>release('publish',rev)
+  const prepare=(rev=merge)=>release('prepare-publish',rev)
   const refresh=(bytes,previous=miniatureDigest,next=sha(bytes),hash=expected)=>{
     const path=join(dir,'updated.webp')
     writeFileSync(path,bytes)
     return release('refresh',merge,hash,previous,next,path)
   }
-  return {git,bare,base,head,merge,tree,original,commit,accept,delivery,read,review,reviewAuto,publish,refresh,repo}
+  return {git,bare,base,head,merge,tree,original,commit,accept,delivery,read,review,reviewAuto,publish,prepare,refresh,repo}
 }
+
+test('preparing delivery verifies the receipt and creates a commit without pushing',t=>{
+  const f=fixture(t)
+  const staged=f.reviewAuto()
+  assert.throws(()=>f.prepare(),/Not merged on main/)
+  f.accept(f.merge)
+  const prepared=f.prepare()
+  assert.match(prepared,/^[a-f0-9]{40}$/)
+  assert.equal(f.delivery(),staged)
+  assert.equal(f.git('rev-parse',prepared+'^'),staged)
+  f.git('push','origin',prepared+':refs/heads/delivery')
+  assert.equal(f.delivery(),prepared)
+  assert.equal(JSON.parse(f.read(indexKey)).accepted,f.merge)
+  assert.equal(f.prepare(),'')
+})
 
 test('review stages the exact receipt and image, then publication advances a metadata-only index once',t=>{
   const f=fixture(t)

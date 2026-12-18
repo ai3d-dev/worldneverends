@@ -25,7 +25,11 @@ const sha256=/^[a-f0-9]{64}$/
 function read(at,key) {
   return at&&text('ls-tree',at,'--',key)?git('cat-file','blob',at+':'+key):null
 }
-function advance(old,files,message){
+function pushDelivery(commit){
+  // A competing writer creates a sibling commit. Git rejects that push.
+  git('push','origin',commit+':'+ref)
+}
+function advance(old,files,message,push=pushDelivery){
   const temp=mkdtempSync(join(tmpdir(),'wne-index-'))
   const update=(args,input)=>execFileSync('git',args,{input,env:{...process.env,GIT_INDEX_FILE:join(temp,'index')}}).toString().trim()
   try {
@@ -36,8 +40,7 @@ function advance(old,files,message){
     }
     const tree=update(['write-tree'])
     const commit=text('commit-tree',tree,...(old?['-p',old]:[]),'-m',message)
-    // A competing writer creates a sibling commit. Git rejects that push.
-    git('push','origin',commit+':'+ref)
+    push(commit)
     return commit
   } finally {rmSync(temp,{recursive:true,force:true})}
 }
@@ -104,7 +107,18 @@ function refresh(old,index,coord,record,current,args) {
     'Refresh approved miniature for '+coord+' at '+rev)
 }
 
-export async function release(mode,rev,...args) {
+export function release(mode,rev,...args){
+  return releaseWith(pushDelivery,mode,rev,...args)
+}
+
+// The workflow verifies the receipt before the final push step receives its key.
+async function preparePublication(rev){
+  let commit
+  await releaseWith(next=>{commit=next},'publish',rev)
+  return commit
+}
+
+async function releaseWith(push,mode,rev,...args) {
   assert(['review','review-auto','publish','refresh'].includes(mode))
   const staging=mode==='review'||mode==='review-auto'
   const [base,head,...other]=text('show','-s','--format=%P',id(rev)).split(' ')
@@ -178,7 +192,7 @@ export async function release(mode,rev,...args) {
     last.blobs=blobs
     const index=JSON.stringify({version:2,accepted:rev,generation:prev.generation+1,sites})
     assert(Buffer.byteLength(index)<=8388608)
-    return advance(old,{[indexKey]:index},'Attach verified file hashes to '+rev)
+    return advance(old,{[indexKey]:index},'Attach verified file hashes to '+rev,push)
   }
   if(prev.accepted){
     assert(text('rev-list','--first-parent',base).split('\n').includes(id(prev.accepted)),'Stale publication')
@@ -196,7 +210,10 @@ export async function release(mode,rev,...args) {
   } else sites.push({coord,hidden:false,head:rev,records:[record]})
   const index=JSON.stringify({version:2,accepted:rev,generation:prev.generation+1,sites})
   assert(Buffer.byteLength(index)<=8388608)
-  return advance(old,{[indexKey]:index},'Publish '+coord+' at '+rev)
+  return advance(old,{[indexKey]:index},'Publish '+coord+' at '+rev,push)
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
-  console.log(await release(...process.argv.slice(2)))
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const [mode,rev,...args]=process.argv.slice(2)
+  if(mode==='prepare-publish')console.log(await preparePublication(rev)??'')
+  else console.log(await release(mode,rev,...args))
+}
