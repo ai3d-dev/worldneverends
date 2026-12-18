@@ -20,6 +20,8 @@ Open the printed loopback URL. Select Miniature, Spawn, approach or reverse. Use
 
 The preview draws wireframe instance bounds for composition. Near-plane edges can disappear. Final surfaces, Pipe geometry, animations, lighting and physical traversal require a separate reviewed player. A passing static check does not prove a successful build.
 
+For the atlas, [frame and review a miniature](THUMBNAIL.md) using the shared [thumbnail recipe](atlas-thumb.json). The world supplies the camera target, geometry, seed and appearance. The thumbnail recipe sets the projection, capture time, output format and review sizes.
+
 ## Create a recipe
 
 Choose a vacant coordinate on the atlas. Availability can change. For example, in a private working copy with no existing world at that coordinate, create the directory and place the two required regular files inside it.

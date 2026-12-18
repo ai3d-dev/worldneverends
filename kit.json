@@ -12,6 +12,10 @@
   "validate": "node cli.mjs validate {x},{y}",
   "preview": "node cli.mjs preview {x},{y}",
   "previewMode": "instance-bounds",
+  "thumbnail": {
+    "guide": "THUMBNAIL.md",
+    "recipe": "atlas-thumb.json"
+  },
   "engine": "sculta@0.4.7",
   "upstream": "72f85d57e766fcaab7cf7d23e638c77cd653566a",
   "wasmSha256": "480b64e43733e04c195a6591792a0e42acb9086bc082c122cec5c95818f7b7f9",

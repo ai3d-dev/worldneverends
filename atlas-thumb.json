@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "projection": "orthographic",
+  "camera": "mini",
+  "time": 0,
+  "background": "transparent",
+  "reflections": {
+    "preset": "cinematic",
+    "plane": "largest-horizontal-water",
+    "maxLights": 8
+  },
+  "size": 1024,
+  "format": "image/webp",
+  "quality": 0.97,
+  "reviewWidths": [260, 156, 54]
+}

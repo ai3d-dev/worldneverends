@@ -25,6 +25,17 @@ test('schema matches distribution and canonical addresses',()=>{
   assert.equal(coordinate('0,-9007199254740991'),'0,-9007199254740991')
   for(const bad of ['01,1','1,-0','0,+1','0,0/..','1,2\n','9007199254740992,0']) assert.throws(()=>coordinate(bad))
 })
+test('atlas thumbnail settings select the documented orthographic camera',async()=>{
+  const {thumbnail}=JSON.parse(readFileSync('kit.json'))
+  const preset=JSON.parse(readFileSync(thumbnail.recipe))
+  assert.deepEqual(preset,{version:1,projection:'orthographic',camera:'mini',time:0,background:'transparent',
+    reflections:{preset:'cinematic',plane:'largest-horizontal-water',maxLights:8},
+    size:1024,format:'image/webp',quality:.97,reviewWidths:[260,156,54]})
+  const guide=readFileSync(thumbnail.guide,'utf8')
+  const fields=JSON.parse(guide.split('```json\n')[1].split('\n```')[0])
+  await validate({...data,...fields})
+  assert.deepEqual(fields[preset.camera],[0,4.25,8.5,41,-.32,.76])
+})
 test('unsafe sources, missing geometry, upload and budget',async()=>{
   for(const changes of [
     {entry:'../forms.pipe'},{engine:'latest'},{hashes:{}},{assets:['foo']},
