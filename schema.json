@@ -369,7 +369,9 @@
             "retro-90s",
             "cinematic",
             "storybook",
-            "minimal"
+            "minimal",
+            "anime",
+            "anime-vivid"
           ]
         },
         "version": {
@@ -1189,7 +1191,9 @@
                   "retro-90s",
                   "cinematic",
                   "storybook",
-                  "minimal"
+                  "minimal",
+                  "anime",
+                  "anime-vivid"
                 ]
               },
               "version": {

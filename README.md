@@ -2,7 +2,7 @@
 
 Build a place from a small text recipe. Start with [Sun Dial](examples/worlds/1/-1/world.json), a walkway through five gates. Its address is an example only. No space is reserved by the kit.
 
-We’re exploring **AI-generated, reusable stylesheets for procedurally reconstructed web worlds**. The goal is to describe a look once and apply it across the Atlas. [Compare two built-in styles on the Sunken Globe](STYLE.md#one-world-two-looks) to see what the player supports today.
+We’re exploring **AI-generated, reusable stylesheets for procedurally reconstructed web worlds**. The goal is to describe a look once and apply it across the Atlas. [Compare built-in styles on the Sunken Globe](https://worldneverends.com/guide#stylesheets) by dragging the divider across the stage.
 
 **Submission is closed pending approval of contribution and reuse terms, runtime isolation and release checks.** Work locally. Keep private ideas, identities and draft history out of public branches, issues, CI and pull requests.
 
@@ -67,7 +67,7 @@ Both fields are optional. Provide every property inside each entry you do supply
 
 To try a 1990s arcade look, add `"style":{"preset":"retro-90s","version":1,"palette":"arcade"}` at the top level of world.json. Keep your meshes, material names and source hashes intact. Omit `style` to keep the existing appearance.
 
-The [style guide](STYLE.md) covers the five presets, palette combinations, camera framing and review steps. The [catalogue](engine/styles.js) gives the palette swatches. Use the kit preview for layout and inspect the finished style in a compatible player.
+The [style guide](STYLE.md#one-world-two-looks) covers seven presets and five palettes, giving you 35 combinations. [Compare Anime and Anime Vivid](https://worldneverends.com/guide?example=film#stylesheets) with the same palette. The [catalogue](engine/styles.js) gives the palette swatches. Use the kit preview for layout and inspect the finished style in a compatible player.
 
 Use [variants](STYLE.md#change-the-world-with-a-variant) to give one world up to three alternative states, such as a restored theatre with a dry floor. Each can change mesh programs, materials and the walking route independently of the visual preset. The kit validates every alternative in the same manifest.
 

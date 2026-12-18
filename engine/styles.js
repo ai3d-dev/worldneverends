@@ -5,7 +5,9 @@ export const presets = {
   'retro-90s':{label:'Retro 90s',  palette:'arcade'},
   cinematic:  {label:'Cinematic',  palette:'renaissance-gold'},
   storybook:  {label:'Storybook',  palette:'watercolour'},
-  minimal:    {label:'Minimal',    palette:'monochrome'}
+  minimal:    {label:'Minimal',    palette:'monochrome'},
+  anime:      {label:'Anime',      palette:'original'},
+  'anime-vivid':{label:'Anime Vivid',palette:'original'}
 }
 
 export const palettes = {

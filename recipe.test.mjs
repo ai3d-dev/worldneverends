@@ -170,7 +170,7 @@ test('style vocabulary, suggested pairings and published schema agree',async()=>
   assert.deepEqual(rule.properties.palette.enum,Object.keys(palettes))
   assert.deepEqual(style.pairings,{
     classic:'original','retro-90s':'arcade',cinematic:'renaissance-gold',
-    storybook:'watercolour',minimal:'monochrome'
+    storybook:'watercolour',minimal:'monochrome',anime:'original','anime-vivid':'original'
   })
   assert.deepEqual(style.pairings,Object.fromEntries(Object.entries(presets).map(([id,p])=>[id,p.palette])))
   assert.deepEqual(palettes.original.colors,[])
@@ -180,6 +180,16 @@ test('style vocabulary, suggested pairings and published schema agree',async()=>
     assert.equal(new Set(colors).size,colors.length)
     for(const color of colors)assert.match(color,/^#[a-f0-9]{6}$/i)
     for(const preset of Object.keys(presets))await validate({...data,style:{version:1,preset,palette:id}})
+  }
+})
+test('both Anime presets can be selected for a restored variant with any palette',async()=>{
+  assert.equal(presets.anime.label,'Anime')
+  assert.equal(presets['anime-vivid'].label,'Anime Vivid')
+  for(const preset of ['anime','anime-vivid'])for(const palette of Object.keys(palettes)){
+    const style={version:1,preset,palette}
+    const base={...data,variants:{restored:{label:'Restored',style}}}
+    await validate(base)
+    assert.deepEqual(variation(base,'restored'),{...data,style})
   }
 })
 test('style guide fragments round trip and change the review digest without changing geometry',async()=>{

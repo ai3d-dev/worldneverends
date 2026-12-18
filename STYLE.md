@@ -4,7 +4,11 @@
 
 We’re exploring **AI-generated, reusable stylesheets for procedurally reconstructed web worlds**. Imagine asking for weathered wood and lantern light once, then seeing that look on a theatre stage, a harbour pier and a forest footbridge.
 
-Today you can try built-in presets. Open the Sunken Globe in [Cinematic](https://worldneverends.com/go/1,0) and [Retro 90s](https://worldneverends.com/go/1,0?style=retro-90s). Press **1** in each to compare the bridge. The water and timber look different, but the geometry and walking route stay the same. Try [the same Retro 90s preset at the Tide Theatre](https://worldneverends.com/go/0,0?style=retro-90s).
+[Compare Anime and Anime Vivid](https://worldneverends.com/guide?example=film#stylesheets) on the Sunken Globe. Both presets use the Original palette by default. Drag the divider across the red banners and the water to see how Anime Vivid deepens the colours. These matched stills come from the player. Choose **Walk in 3D** to explore either look.
+
+The [style explorer](https://worldneverends.com/guide#stylesheets) offers seven built-in presets and five palettes. All 35 combinations keep the geometry and walking route intact within a world state. Switch among five views or choose Wireframe to inspect the mesh. Choose Restored to see how a [variant](#change-the-world-with-a-variant) changes the courtyard itself.
+
+Try the same preset in two different worlds with [Retro 90s at the Globe](https://worldneverends.com/go/1,0?style=retro-90s) and [Retro 90s at the Tide Theatre](https://worldneverends.com/go/0,0?style=retro-90s).
 
 ## Save a style in a recipe
 
@@ -31,6 +35,8 @@ Choose a preset for the overall look and a palette for the colours. The table gi
 | `cinematic` | `renaissance-gold` | Lead the eye from dark timber to warm brass and a bright focal point. |
 | `storybook` | `watercolour` | Separate the foreground and distance with soft blues, greens and peach. |
 | `minimal` | `monochrome` | Check whether the route still reads through changes in brightness alone. |
+| `anime` | `original` | Follow the bands of light and shade across the columns and timber. |
+| `anime-vivid` | `original` | Compare the stronger colours in the banners and water with Anime. |
 
 For example, keep the storybook preset and use the original material colours.
 
@@ -48,6 +54,9 @@ In the player, append `?style=retro-90s` to a world address. This selects the pr
 | --- | --- |
 | `/go/0,0?style=retro-90s` | Latest revision with Arcade colours |
 | `/go/0,0?style=retro-90s&palette=original` | Same preset with authored colours |
+| `/go/1,0?style=anime` | Sunken Globe in Anime with authored colours |
+| `/go/1,0?style=anime-vivid` | Sunken Globe in Anime Vivid with the same palette |
+| `/go/1,0?variant=restored&style=anime&palette=watercolour` | Restored Globe in Anime with the Watercolour palette |
 | `/go/0,0?rev=<full-commit-id>&style=storybook` | A specific revision with the Storybook preset |
 
 For a direct comparison, start with the exact version link and append `&style=` followed by a preset ID. Remove `style` and `palette` from the URL to return to the saved look. To keep a choice in a recipe, save both IDs in `world.json`.
@@ -70,7 +79,7 @@ These five keys are the complete version 1 vocabulary. Keep custom colour values
 
 ## Try every suggested pairing
 
-Run this from the kit root to validate five versions of the Sun Dial example in memory. The example on disk stays unchanged.
+Run this from the kit root to validate seven versions of the Sun Dial example in memory. The example on disk stays unchanged.
 
 ```sh
 node --input-type=module <<'JS'

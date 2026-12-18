@@ -31,17 +31,20 @@
   },
   "meshSha256": "4909f27fc49e4a2a3698eda9a94bf93af9ad5b4a562d4c30fd6d3c6748332538",
   "reviewedSha256": "c90db9916345b8329e248b2e667e218b4aef4e8a41a5602cf16a285c3e0f4fcb",
-  "stylesSha256": "7432c3702c3e11268774d485ec590cf3a4215fe84711c27ca95856f0bd5d262c",
+  "stylesSha256": "f0c58bdf4466cb55f4844fe9495d8e7b8a37572ac98eedb892a4d6b6cab7ce0f",
   "style": {
     "version": 1,
     "guide": "STYLE.md",
+    "explorer": "https://worldneverends.com/guide#stylesheets",
     "catalog": "engine/styles.js",
     "pairings": {
       "classic": "original",
       "retro-90s": "arcade",
       "cinematic": "renaissance-gold",
       "storybook": "watercolour",
-      "minimal": "monochrome"
+      "minimal": "monochrome",
+      "anime": "original",
+      "anime-vivid": "original"
     }
   },
   "variantsSha256": "cee3b6bd77a8150b1e426f11c14ab7e8b9841a1ce2b3b80033b8c8efe94e6ee0",
