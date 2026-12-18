@@ -293,6 +293,67 @@
         "exposure"
       ]
     },
+    "style": {
+      "type": "object",
+      "properties": {
+        "preset": {
+          "enum": [
+            "classic",
+            "retro-90s",
+            "cinematic",
+            "storybook",
+            "minimal"
+          ]
+        },
+        "version": {
+          "const": 1
+        },
+        "palette": {
+          "enum": [
+            "original",
+            "arcade",
+            "renaissance-gold",
+            "watercolour",
+            "monochrome"
+          ]
+        },
+        "treatment": {
+          "const": "playhouse"
+        },
+        "framing": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": 30,
+              "maximum": 100
+            },
+            {
+              "type": "number",
+              "minimum": -0.5,
+              "maximum": 0.5
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "preset",
+        "version",
+        "palette"
+      ],
+      "dependentSchemas": {
+        "treatment": {
+          "properties": {
+            "preset": {
+              "const": "cinematic"
+            }
+          }
+        }
+      }
+    },
     "objects": {
       "type": "array",
       "items": {

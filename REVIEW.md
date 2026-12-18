@@ -15,6 +15,8 @@ npm ci --ignore-scripts
 node verify.mjs "$BASE" "$HEAD_SHA" "$MERGE"
 ```
 
+If a recipe includes `style`, compare the saved fields and two named views with the [style review checklist](STYLE.md#review-the-result). A change confined to appearance changes the recipe digest even when the mesh and Pipe hashes stay identical. Review the new digest and its miniature together.
+
 Only a trusted maintainer may stage a review. Compare the recipe digest to the independent approval. Verify the orthographic WebP was generated from that revision. Run in the trusted checkout with write access to delivery. This publishes the approved image and a receipt binding the base, PR head, merged tree, source digest and miniature digest. It does not expose any new atlas entry.
 
 ```sh

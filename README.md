@@ -33,7 +33,7 @@ npm run validate -- 42,-17
 npm run preview -- 42,-17
 ```
 
-* Use UTF-8 without a BOM. Use unique JSON keys. Store all [schema](schema.json) fields except `sources` in world.json. Add `sources: {"forms.pipe": "<exact text>"}` only for transport. Hash exact source bytes including the final newline. Keep Git IDs of the package itself outside it.
+* Use UTF-8 without a BOM. Use unique JSON keys. Store the required [schema](schema.json) fields except `sources` in world.json. Add `sources: {"forms.pipe": "<exact text>"}` only for transport. Hash exact source bytes including the final newline. Keep Git IDs of the package itself outside it.
 * Match `coord` to the two signed decimal directory names. Use safe integers, canonical zero, no plus signs or leading zeros. Never edit a global map. Set `parent` to null for an original. Include a deterministic integer seed, accurate origin and rights, creator credit and a plain-text invitation. Choose `owner` for owner-only edits or `open` for community proposals.
 * Begin forms.pipe with `units("mm")`. Use [reviewed lines](engine/library.js) verbatim or define named shapes. Use literal box, cyl, cone, sphere, torus, sheet, loft, extrude2d, revolve, sweep or tube geometry. A sweep or tube can follow a Bézier or NURBS path. Each line permits up to nine edits including at most three move, rot or scale transforms. Apply smooth, flat, unwrap, tangents or vcolor for finish. One supported topology edit per shape can bevel, subdivide, deform or combine solids. See [the allowlist](engine/policy.js) for literal limits. No imports, uploads, host scripts or external assets. Each name must be unique.
 * Place exported geometry in Y-up metres. A 1000 mm cube becomes a unit cube. The object tuple is `[shape,material,x,y,z,scaleX,scaleY,scaleZ]` with optional XYZ Euler radians appended together. Use unit-size geometry centred on the origin when supplying full dimensions as scales. Materials are #RRGGBB strings or `[color,emission,opacity?]`. Lights use `[x,y,z,color,intensity,distance]`. Animate with `[objectIndex,"spin" or "bob",speed,amount]` using a zero-based index.
@@ -57,6 +57,12 @@ Both fields are optional. Provide every property inside each entry you do supply
 
 * **surfaces** — Map material names to {kind,scale,roughness,metalness,bump}. Choose timber, bronze, limewash, masonry, shingles, fabric, glass, stone, brass, water or plain. Use scale 0.005 to 5000 and 0 to 1 for the last three controls. Each name must already exist in materials. Optionally set uv to true for authored texture coordinates. It defaults to false. Raise roughness for broader highlights and bump for stronger apparent relief.
 * **environment** — Provide {sun,sky,haze,ambient,exposure} with two #RRGGBB colors, haze 0 to 0.2, ambient 0 to 10 and exposure 0.1 to 4.
+
+## Choose a visual style
+
+To try a 1990s arcade look, add `"style":{"preset":"retro-90s","version":1,"palette":"arcade"}` at the top level of world.json. Keep your meshes, material names and source hashes intact. Omit `style` to keep the existing appearance.
+
+The [style guide](STYLE.md) covers the five presets, palette combinations, camera framing and review steps. The [catalogue](engine/styles.js) gives the palette swatches. Use the kit preview for layout and inspect the finished style in a compatible player.
 
 ## Program a mesh
 

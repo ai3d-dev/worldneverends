@@ -6,6 +6,8 @@ import {tmpdir} from 'node:os'
 import {resolve,join} from 'node:path'
 import {schema,coordinate,validate,hash} from './validate.mjs'
 import {unpack} from './recipe.mjs'
+import {presets,palettes} from './engine/styles.js'
+import {digest} from './publish.mjs'
 
 const example='examples/worlds/1/-1/'
 const world=readFileSync(example+'world.json')
@@ -79,8 +81,66 @@ test('inspect untrusted merges without running their tree and race two claims',a
 })
 test('kit pins the shipped validator and vocabulary',async()=>{
   const kit=JSON.parse(readFileSync('kit.json'))
-  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',reviewed:'engine/reviewed.js'}))
+  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js'}))
     assert.equal(await hash(readFileSync(file,'utf8')),kit[name+'Sha256'])
+})
+
+test('style vocabulary, suggested pairings and published schema agree',async()=>{
+  const {style}=JSON.parse(readFileSync('kit.json'))
+  const rule=schema.properties.style
+  assert.equal(style.version,rule.properties.version.const)
+  assert.deepEqual(rule.properties.preset.enum,Object.keys(presets))
+  assert.deepEqual(rule.properties.palette.enum,Object.keys(palettes))
+  assert.deepEqual(style.pairings,{
+    classic:'original','retro-90s':'arcade',cinematic:'renaissance-gold',
+    storybook:'watercolour',minimal:'monochrome'
+  })
+  assert.deepEqual(style.pairings,Object.fromEntries(Object.entries(presets).map(([id,p])=>[id,p.palette])))
+  assert.deepEqual(palettes.original.colors,[])
+  for(const [id,{label,colors}] of Object.entries(palettes)){
+    assert.ok(label)
+    if(id!=='original')assert.ok(colors.length>=8 && colors.length<=14)
+    assert.equal(new Set(colors).size,colors.length)
+    for(const color of colors)assert.match(color,/^#[a-f0-9]{6}$/i)
+    for(const preset of Object.keys(presets))await validate({...data,style:{version:1,preset,palette:id}})
+  }
+})
+test('style guide fragments round trip and change the review digest without changing geometry',async()=>{
+  assert.ok(!Object.hasOwn(await validate(data),'style'))
+  const examples=[...readFileSync('STYLE.md','utf8').matchAll(/```json\n([\s\S]*?)\n```/g)]
+  assert.equal(examples.length,4)
+  const reviews=new Set([digest(data)])
+  for(const [,text] of examples){
+    const fragment=JSON.parse(text)
+    const manifest=Buffer.from(JSON.stringify({...JSON.parse(world),...fragment}))
+    const styled=await unpack(data.coord,manifest,source)
+    assert.deepEqual(styled,{...data,...fragment})
+    reviews.add(digest(styled))
+  }
+  assert.equal(reviews.size,examples.length+1)
+})
+test('style requires a complete known selection, bounded framing and compatible treatment',async()=>{
+  const look={preset:'cinematic',version:1,palette:'original'}
+  const check=style=>validate({...data,style})
+  for(const framing of [[30,-.5],[100,.5],[42.5,.2]])await check({...look,treatment:'playhouse',framing})
+  for(const preset of Object.keys(presets).filter(k=>k!=='cinematic')){
+    await assert.rejects(check({...look,preset,treatment:'playhouse'}),/style.treatment/)
+  }
+  for(const key of Object.keys(look)){
+    const incomplete={...look}
+    delete incomplete[key]
+    await assert.rejects(check(incomplete),/recipe.style/)
+  }
+  for(const style of [null,'retro-90s',[],{},true,{...look,preset:'constructor'},
+    {...look,palette:'__proto__'},{...look,palette:['#abcdef']},{...look,preset:'Cinematic'},
+    {...look,version:'1'},{...look,version:2},{...look,treatment:'generic'},
+    {...look,shader:'custom'},{...look,url:'https://example.invalid/'}]){
+    await assert.rejects(check(style),/recipe.style/)
+  }
+  for(const framing of [null,[],[42],[42,0,1],['42',0],[NaN,0],[42,Infinity],
+    [29.99,0],[100.01,0],[42,-.501],[42,.501]]){
+    await assert.rejects(check({...look,framing}),/style.framing/)
+  }
 })
 
 test('bounded procedural surfaces and environment preserve old recipes', async()=>{

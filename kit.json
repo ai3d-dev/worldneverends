@@ -15,7 +15,7 @@
   "engine": "sculta@0.4.7",
   "upstream": "72f85d57e766fcaab7cf7d23e638c77cd653566a",
   "wasmSha256": "480b64e43733e04c195a6591792a0e42acb9086bc082c122cec5c95818f7b7f9",
-  "validatorSha256": "28c4717bf20417f44ede8f8c57ce66ed73a75306bec54e491e26609a716139cd",
+  "validatorSha256": "027e5e8f4549633d0f12eac0b31337df4682fddc452c86aa5df14d31d5d4444a",
   "policySha256": "1f90be9dfc465f4043197783c040212277f57f1955e96bfd7b739ffdeb09aa58",
   "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4",
   "optionalFiles": [
@@ -26,5 +26,18 @@
     "maxSourceBytes": 131072
   },
   "meshSha256": "4909f27fc49e4a2a3698eda9a94bf93af9ad5b4a562d4c30fd6d3c6748332538",
-  "reviewedSha256": "c90db9916345b8329e248b2e667e218b4aef4e8a41a5602cf16a285c3e0f4fcb"
+  "reviewedSha256": "c90db9916345b8329e248b2e667e218b4aef4e8a41a5602cf16a285c3e0f4fcb",
+  "stylesSha256": "7432c3702c3e11268774d485ec590cf3a4215fe84711c27ca95856f0bd5d262c",
+  "style": {
+    "version": 1,
+    "guide": "STYLE.md",
+    "catalog": "engine/styles.js",
+    "pairings": {
+      "classic": "original",
+      "retro-90s": "arcade",
+      "cinematic": "renaissance-gold",
+      "storybook": "watercolour",
+      "minimal": "monochrome"
+    }
+  }
 }
