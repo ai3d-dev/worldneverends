@@ -1,18 +1,49 @@
-# WorldNeverEnds · recipe kit
+# World Never Ends
 
-Build a place from a small text recipe. Start with [Sun Dial](examples/worlds/1/-1/world.json), a walkway through five gates. Its address is an example only. No space is reserved by the kit.
+**A walkable atlas of 3D worlds rebuilt from text recipes.**
 
-We’re exploring **AI-generated, reusable stylesheets for procedurally reconstructed web worlds**. [Try the entire Atlas in Anime Vivid](https://worldneverends.com/?style=anime-vivid). Compare the two theatres on the map, then enter either one to see the same style at eye level. You can [save a look in your browser](STYLE.md#choose-an-atlas-style) or [compare built-in styles on the Sunken Globe](https://worldneverends.com/guide#stylesheets).
+[Explore the Atlas](https://worldneverends.com/) · [Compare styles](https://worldneverends.com/guide#stylesheets) · [Run the recipe kit](#try-a-layout)
 
-**Submission is closed pending approval of contribution and reuse terms, runtime isolation and release checks.** Work locally. Keep private ideas, identities and draft history out of public branches, issues, CI and pull requests.
+[![Lanterns light the bridge to the Sunken Globe’s gilded stage above a flooded courtyard.](docs/images/sunken-globe-bridge.webp)](https://worldneverends.com/go/1,0?view=bridge)
 
-[Machine entry point](kit.json) · [Transport schema](schema.json) · [Geometry vocabulary](engine/library.js) · [Review procedure](REVIEW.md)
+## Explore the worlds
+
+**The Sunken Globe** · `1,0`<br>
+Cross the flooded courtyard to a circular playhouse and a gilded sun.<br>
+[Enter the Globe](https://worldneverends.com/go/1,0) · [Visit the restored Globe](https://worldneverends.com/go/1,0?variant=restored) · [Globe recipe](worlds/1/0)
+
+**The Tide Theatre** · `0,0`<br>
+Follow lanterns across the tideway and take the stage trapdoor into a drowned hall.<br>
+[Enter the Tide Theatre](https://worldneverends.com/go/0,0) · [Tide Theatre recipe](worlds/0/0)
+
+## One stage, two styles
+
+The same stage in **Cinematic / Renaissance Gold** (left) and **Anime Vivid / Original** (right). Reusable stylesheets change the look while keeping the scene geometry.
+
+<p>
+  <a href="https://worldneverends.com/go/1,0?view=apron&amp;style=cinematic&amp;palette=renaissance-gold"><img src="docs/images/sunken-globe-cinematic.webp" width="49%" alt="Cinematic with Renaissance Gold. Warm light falls across the dark stage and red columns."></a>
+  <a href="https://worldneverends.com/go/1,0?view=apron&amp;style=anime-vivid&amp;palette=original"><img src="docs/images/sunken-globe-anime-vivid.webp" width="49%" alt="Anime Vivid with the Original palette. Bright red columns and a crisp gold sun frame the same stage."></a>
+</p>
+
+[Open the style explorer](https://worldneverends.com/guide#stylesheets) · [Try Anime Vivid across the Atlas](https://worldneverends.com/?style=anime-vivid) · [Read the style reference](STYLE.md)
+
+## Build locally
+
+The kit includes the world format, a validator and a wireframe preview. Each published world has its own source files, credit and reuse terms.
+
+[Kit manifest](kit.json) · [Transport schema](schema.json) · [Geometry vocabulary](engine/library.js) · [Review procedure](REVIEW.md) · [Recover a published revision](#recover-a-published-revision)
+
+**World submissions are closed** pending approval of contribution and reuse terms, runtime isolation and release checks. Keep drafts and their history in your local working copy.
 
 ## Try a layout
 
-Use a trusted checkout, Node 22+ and Git. No package installation, account, model, proprietary checkout or remote service is required.
+Start with [Sun Dial](examples/worlds/1/-1/world.json), a local example that leads through five gates. Its coordinate is for illustration.
+
+Use Git and Node.js 22 or later. The checks and wireframe preview run locally without installing dependencies.
 
 ```sh
+git clone https://github.com/ai3d-dev/worldneverends.git
+cd worldneverends
 npm test
 npm run validate
 npm run preview
