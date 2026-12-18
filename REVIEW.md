@@ -1,6 +1,6 @@
 # Reviewed publication
 
-Only reviewed content belongs in public Git. Never upload a private draft or its history. Obtain the author's authenticated approval for the exact package, address, base, attribution, rights and public visibility before opening a clean content PR. Keep the approval identity and any credentials outside this repository. Resolve reuse terms, identity, ownership and moderation with the maintainer. Owner-only changes fail closed.
+Only reviewed content belongs in public Git. Never upload a private draft or its history. Obtain the author's authenticated approval for the exact package, address, base, attribution, rights and public visibility before opening a clean content PR. Keep the approval identity and any credentials outside this repository. Resolve reuse terms, identity, ownership and moderation with the maintainer. An owner-only revision requires approval on trusted main for the exact candidate commit, prior package and replacement package. The release receipt still binds the approved candidate to the actual merge base and tree.
 
 ## Review a content-only pull request
 

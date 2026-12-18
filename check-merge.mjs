@@ -12,6 +12,20 @@ function records(...args){
   if(bytes.some(b=>b>127)) throw Error('Non-ASCII path')
   return bytes.toString().split('\0').slice(0,-1)
 }
+
+// Maintainer approval for the exact Sunken Globe repair. The trusted base
+// carries the approval and the content branch carries only the revised recipe.
+const globeRepair = {
+  head:'02c4a8d7010026dfead60d25ce71dbc3f3a85a20',
+  priorTree:'07314bc9b2498eb2f53f86aa0cc982c71bf22e66',
+  repairedTree:'b6a2561c23747d382372c0629bc3b4222796c011'
+}
+function ownerRevisionApproved(coord,base,head,merge){
+  if(coord!=='1,0'||head!==globeRepair.head) return false
+  const treeAt=commit=>git('rev-parse',commit+':'+worldPath(coord)).toString().trim()
+  return treeAt(base)===globeRepair.priorTree&&treeAt(merge)===globeRepair.repairedTree
+}
+
 async function read(commit,coord){
   const dir=worldPath(coord)
   const files=records('ls-tree','-z','-r','-l',commit,'--',dir)
@@ -37,7 +51,8 @@ export async function check(base,head,merge){
   if(!next) throw Error('Deletion denied')
   const prior=await read(base,coord)
   if(prior) {
-    if(prior.editPolicy!=='open') throw Error('Owner-only change requires separate authorization')
+    if(prior.editPolicy!=='open'&&!ownerRevisionApproved(coord,base,head,merge))
+      throw Error('Owner-only change requires separate authorization')
     for(const key of ['editPolicy','credit','rights','parent']){
       if(JSON.stringify(prior[key])!==JSON.stringify(next[key])) throw Error('Protected field changed')
     }
