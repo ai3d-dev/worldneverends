@@ -22,7 +22,8 @@ const models=[]
 // Attachments use joint-local coordinates. Show the whole character at its
 // authored position instead of drawing those offsets at the world origin.
 const attached=new Set()
-for(const {position:[x,y,z],height=1.8,build=1,yaw=0,colors,attachments=[]} of r.characters??[]){
+for(const {position:[x,y,z],height=1.8,build=1,yaw=0,colors,attachments=[],skins=[]} of r.characters??[]){
+  for(const {object} of skins)attached.add(object)
   for(const [index] of attachments)attached.add(index)
   const scale=height/1.8
   models.push(bounds(colors?.top??'#197372',x,y+height/2,z,.68*build*scale,height,.36*scale,0,yaw))
