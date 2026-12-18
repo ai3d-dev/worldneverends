@@ -26,6 +26,11 @@ const globeRevisions = [
     head:'a667e9e7cd78eddb81cb8ebe968da223f66adc5e',
     priorTree:'b6a2561c23747d382372c0629bc3b4222796c011',
     nextTree:'4f27e91f052fbce696c2d14aa42bb49a97f12864'
+  },
+  {
+    head:'47c8d0fd6c523a673848832df08eaed90c737131',
+    priorTree:'4f27e91f052fbce696c2d14aa42bb49a97f12864',
+    nextTree:'d8d946165101fbf3d8e7ba1d8d5c1c5a910f5c6a'
   }
 ]
 function ownerRevisionApproved(coord,base,head,merge){
