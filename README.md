@@ -2,6 +2,8 @@
 
 Build a place from a small text recipe. Start with [Sun Dial](examples/worlds/1/-1/world.json), a walkway through five gates. Its address is an example only. No space is reserved by the kit.
 
+We’re exploring **AI-generated, reusable stylesheets for procedurally reconstructed web worlds**. The goal is to describe a look once and apply it across the Atlas. [Compare two built-in styles on the Sunken Globe](STYLE.md#one-world-two-looks) to see what the player supports today.
+
 **Submission is closed pending approval of contribution and reuse terms, runtime isolation and release checks.** Work locally. Keep private ideas, identities and draft history out of public branches, issues, CI and pull requests.
 
 [Machine entry point](kit.json) · [Transport schema](schema.json) · [Geometry vocabulary](engine/library.js) · [Review procedure](REVIEW.md)

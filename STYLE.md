@@ -1,6 +1,14 @@
 # Choosing a style
 
-A style belongs to one recipe. To try a new look, add a single top-level `style` object to a local copy of `world.json`. Keep the materials, mesh programs, Pipe sources and walking route in place so you can compare the same scene. All examples below are fragments to merge into a complete recipe.
+## One world, two looks
+
+We’re exploring **AI-generated, reusable stylesheets for procedurally reconstructed web worlds**. Imagine asking for weathered wood and lantern light once, then seeing that look on a theatre stage, a harbour pier and a forest footbridge.
+
+Today you can try built-in presets. Open the Sunken Globe in [Cinematic](https://worldneverends.com/go/1,0) and [Retro 90s](https://worldneverends.com/go/1,0?style=retro-90s). Press **1** in each to compare the bridge. The water and timber look different, but the geometry and walking route stay the same. Try [the same Retro 90s preset at the Tide Theatre](https://worldneverends.com/go/0,0?style=retro-90s).
+
+## Save a style in a recipe
+
+Each recipe can store a default look. Add a single top-level `style` object to a local copy of `world.json`. Keep the materials, mesh programs, Pipe sources and walking route in place so you can compare the same scene. All examples below are fragments to merge into a complete recipe.
 
 ```json
 {
