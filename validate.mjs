@@ -66,19 +66,25 @@ const joints = [
   ...['Left','Right'].flatMap(side=>
     ['Shoulder','Arm','ForeArm','Hand','UpLeg','Leg','Foot','ToeBase'].map(name=>side+name))
 ]
+const objectIndex = {...integer,minimum:0}
+const skin = {
+  ...record({object:objectIndex,joints:{...list({enum:joints},joints.length,1),uniqueItems:true}}),
+  required:['object']
+}
 const character = {
   ...record({
     id,rig:exact('humanoid-v1'),position:tuple(n,n,n),yaw:n,
     height:num(.35,5),build:num(.75,1.3),legs:num(.85,1.15),
     motion:{enum:['idle','walk','run','jump','sit','wave']},speed:num(0,3),phase:num(0,60),
-    player:{type:'boolean'},body:{type:'boolean',default:true},
+    player:{type:'boolean'},body:{type:'boolean',description:'Defaults to false with skins and true otherwise.'},
     colors:{...record({skin:color,hair:color,top:color,pants:color,shoes:color,accent:color}),required:[]},
     hair:{enum:['crop','bob','bun','bald']},outfit:{enum:['jacket','tunic','tee']},
     accessories:{...list({enum:['glasses','cap','scarf','backpack']},4),uniqueItems:true},
-    attachments:list(tuple({...integer,minimum:0},{enum:joints}),128)
+    attachments:list(tuple(objectIndex,{enum:joints}),128),
+    skins:list(skin,16,1)
   }),
   required:['id','rig','position'],
-  if:{required:['body'],properties:{body:exact(false)}},
+  if:{required:['body'],properties:{body:exact(false),skins:false}},
   then:{required:['attachments'],properties:{attachments:{minItems:1}}}
 }
 const characters = {
@@ -192,12 +198,19 @@ async function validateScene(recipe,reviewed) {
   if(external.test(scene)||/\b(?:include|import|require)\s|\b(?:base64|data\s*:)|\b[a-z][a-z0-9+.\-]*:|[\x00-\x08\x0b\x0c\x0e-\x1f]/i.test(scene))
     throw Error('External or embedded data is forbidden')
 }
-// Each placement has one transform owner. An attached object's transform is
-// local to its joint, so it cannot also be animated as a world-space object.
-function validateCharacters({characters,objects,animation}){
+// A placement can follow one joint, deform with a skeleton or animate in
+// world space. Only the player can check the generated vertices and weights.
+function validateCharacters({characters,objects,animation,programs={},slots,surfaces}){
   if(!characters?.length) return
   const ids=new Set(), attached=new Set(), animated=new Set(animation?.map(([i])=>i))
-  let players=0
+  let players=0,skinCount=0
+  function claim(i,path){
+    if(i>=objects.length) throw Error('Unknown object '+i+' in '+path)
+    if(attached.has(i)) throw Error('Object '+i+' already attached in recipe.characters')
+    if(animated.has(i)) throw Error('Remove animation for object '+i+' in '+path)
+    attached.add(i)
+    return objects[i]
+  }
   for(const [index,c] of characters.entries()){
     const path='recipe.characters['+index+']'
     if(ids.has(c.id)) throw Error('Duplicate character id at '+path+'.id')
@@ -205,13 +218,17 @@ function validateCharacters({characters,objects,animation}){
     if(c.player&&++players>1) throw Error('Only one player allowed in recipe.characters')
     if(c.accessories&&new Set(c.accessories).size!==c.accessories.length)
       throw Error('Duplicate item in '+path+'.accessories')
-    if(c.body===false&&!c.attachments?.length)
-      throw Error(path+'.attachments must contain at least one object when body is false')
-    for(const [i] of c.attachments??[]){
-      if(i>=objects.length) throw Error('Unknown object '+i+' in '+path+'.attachments')
-      if(attached.has(i)) throw Error('Object '+i+' already attached in recipe.characters')
-      if(animated.has(i)) throw Error('Remove animation for object '+i+' in '+path+'.attachments')
-      attached.add(i)
+    if(c.body===false&&!c.attachments?.length&&!c.skins)
+      throw Error(path+' requires attachments or skins when body is false')
+    for(const [i] of c.attachments??[]) claim(i,path+'.attachments')
+    for(const [j,{object,joints}] of (c.skins??[]).entries()){
+      const binding=path+'.skins['+j+']'
+      if(++skinCount>24) throw Error('Use at most 24 skinned objects across recipe.characters')
+      if(joints&&new Set(joints).size!==joints.length) throw Error('Duplicate joint in '+binding+'.joints')
+      const [shape,material]=claim(object,binding)
+      if(!Object.hasOwn(programs,shape)) throw Error(binding+' requires an indexed mesh program')
+      if([material,...(slots?.[shape]??[])].some(name=>surfaces?.[name]?.kind==='water'))
+        throw Error(binding+' cannot use a water material')
     }
   }
 }

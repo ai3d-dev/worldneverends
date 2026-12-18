@@ -81,7 +81,7 @@ See how a reusable stylesheet changes the same stage. Click either view to try i
 
 ## Guides and examples
 
-- [Characters and avatars](CHARACTERS.md) shows how to add a waving guide, control an avatar and attach a prop to a joint. [Try the motions](https://worldneverends.com/guide#characters).
+- [Characters and avatars](CHARACTERS.md) shows how to rig an existing mesh, add a waving guide, control an avatar and attach a prop to a joint. [Try the motions](https://worldneverends.com/guide#characters).
 - [Materials and lighting](MATERIALS.md) explains finishes, skies and fixtures. [Try the interactive demo](https://worldneverends.com/guide#materials).
 - [Styles and variants](STYLE.md) covers presets, palettes and alternative states of a world.
 - [Mesh language](MESH.md) explains how to generate geometry with code.

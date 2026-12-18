@@ -67,12 +67,72 @@ test('joint-local placements are exclusive, valid and separate from world animat
   }
 })
 
+const joints=['Hips','Spine','Spine1','Spine2','Neck','Head',
+  'LeftShoulder','LeftArm','LeftForeArm','LeftHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase',
+  'RightShoulder','RightArm','RightForeArm','RightHand','RightUpLeg','RightLeg','RightFoot','RightToeBase']
+
 test('128 placements can share the 22 approved humanoid joints',async()=>{
-  const joints=['Hips','Spine','Spine1','Spine2','Neck','Head',
-    'LeftShoulder','LeftArm','LeftForeArm','LeftHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase',
-    'RightShoulder','RightArm','RightForeArm','RightHand','RightUpLeg','RightLeg','RightFoot','RightToeBase']
   const objects=Array(129).fill(base.objects[0])
   const attachments=objects.map((_,i)=>[i,joints[i%joints.length]])
   await check([{...actor,attachments:attachments.slice(0,128)},{...second,attachments:attachments.slice(128)}],{objects})
   await assert.rejects(check([{...actor,attachments}],{objects}),/attachments/)
+})
+
+const cloth='vertex(-.1,.8,0);vertex(.1,.8,0);vertex(0,1.2,0);tri(0,1,2);'
+const weighted=`
+  vertex(-.1,.8,0);attr(joints,0,0,0,0);attr(weights,1,0,0,0);
+  vertex(.1,.8,0);attr(joints,0,0,0,0);attr(weights,1,0,0,0);
+  vertex(0,1.2,0);attr(joints,0,1,0,0);attr(weights,.25,.75,0,0);
+  tri(0,1,2);`
+const clothObject=['cloth','stone',0,0,0,1,1,1]
+const fitted={programs:{cloth,weighted},objects:[clothObject,['weighted',...clothObject.slice(1)],base.objects[0]]}
+const suit={...actor,skins:[{object:0}]}
+
+test('skins preserve an existing mesh and may specify a unique ordered palette',async()=>{
+  const pair={...suit,skins:[{object:0},{object:1,joints:['Hips','Spine']}]}
+  const before=structuredClone(pair)
+  assert.deepEqual((await check([pair],fitted)).characters,[before])
+  await check([{...pair,body:false,attachments:[[2,'Head']]}],fitted)
+  await check([{...suit,body:false}],fitted)
+  await check([{...suit,body:true}],fitted)
+  for(const palette of [['Head'],['Spine','Spine1','Spine2']]){
+    await check([{...actor,skins:[{object:0,joints:palette}]}],fitted)
+  }
+  await check([{...actor,skins:[{object:1,joints}]}],fitted)
+  for(const skins of [
+    null,[],[0],[{}],[{object:-1}],[{object:.1}],[{object:3}],[{object:0,weights:[]}],
+    ...[null,[],['Hips','Hips'],['Spine3'],['leftArm'],[...joints,'Head']].map(joints=>[{object:0,joints}])
+  ])await assert.rejects(check([{...actor,skins}],fitted),/skins/)
+})
+
+test('skins claim placements exclusively across characters, attachments and animations',async()=>{
+  await check([suit,{...second,attachments:[[2,'Head']]}],{...fitted,animation:[[1,'bob',1,1]]})
+  for(const characters of [
+    [{...suit,skins:[{object:0},{object:0}]}],[suit,{...suit,id:'other'}],
+    [{...suit,attachments:[[0,'Head']]}],[suit,{...second,attachments:[[0,'Head']]}],
+    [{...second,attachments:[[0,'Head']]},suit]
+  ])await assert.rejects(check(characters,fitted),/already attached/)
+  for(const mode of ['spin','bob']){
+    await assert.rejects(check([suit],{...fitted,animation:[[0,mode,1,.1]]}),/animation/)
+  }
+})
+
+test('skin sources must be mesh programs without water, including variant overrides and slots',async()=>{
+  await assert.rejects(check([{...actor,skins:[{object:2}]}],fitted),/mesh program/)
+  const water={kind:'water',scale:1,roughness:.5,metalness:0,bump:0}
+  const slots={cloth:['stone','clay']}
+  await check([suit],{...fitted,slots})
+  await assert.rejects(check([suit],{...fitted,surfaces:{stone:water}}),/water/)
+  await assert.rejects(check([suit],{...fitted,slots,surfaces:{clay:water}}),/water/)
+  const variants={flood:{label:'Flood',surfaces:{clay:water}}}
+  await assert.rejects(check([suit],{...fitted,slots,variants}),/water/)
+})
+
+test('skin budgets count placements per character and across the world, even for shared meshes',async()=>{
+  const scene={programs:{cloth},objects:Array(25).fill(clothObject)}
+  const dressed=(offset,n)=>({...actor,id:'actor'+offset,skins:Array.from({length:n},(_,i)=>({object:i+offset}))})
+  const cast=[dressed(0,16),dressed(16,8)]
+  await check(cast,scene)
+  await assert.rejects(check([dressed(0,17)],scene),/skins/)
+  await assert.rejects(check([...cast,dressed(24,1)],scene),/24 skinned objects/)
 })
