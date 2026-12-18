@@ -64,6 +64,7 @@ function fixture(t,initial=manifest) {
   const read=key=>run('git','--git-dir='+remote,'show','delivery:'+key)
   const release=(...args)=>run(process.execPath,cli,...args).toString().trim()
   const review=(rev=merge,hash=expected)=>release('review',rev,hash,image)
+  const reviewAuto=(rev=merge)=>release('review-auto',rev,expected,image)
   const publish=(rev=merge)=>release('publish',rev)
   const prepare=(rev=merge)=>release('prepare-publish',rev)
   const refresh=(bytes,previous=miniatureDigest,next=sha(bytes),hash=expected)=>{
@@ -71,12 +72,12 @@ function fixture(t,initial=manifest) {
     writeFileSync(path,bytes)
     return release('refresh',merge,hash,previous,next,path)
   }
-  return {git,bare,base,head,merge,tree,original,commit,accept,delivery,read,review,publish,prepare,refresh,repo}
+  return {git,bare,base,head,merge,tree,original,commit,accept,delivery,read,review,reviewAuto,publish,prepare,refresh,repo}
 }
 
 test('preparing delivery verifies the receipt and creates a commit without pushing',t=>{
   const f=fixture(t)
-  const staged=f.review()
+  const staged=f.reviewAuto()
   assert.throws(()=>f.prepare(),/Not merged on main/)
   f.accept(f.merge)
   const prepared=f.prepare()
@@ -125,6 +126,30 @@ test('review stages the exact receipt and image, then publication advances a met
   const second=f.commit(tree,f.merge,f.commit(tree,f.merge))
   assert.throws(()=>f.review(second),/Owner-only change/)
   assert.equal(f.delivery(),published)
+})
+
+test('automated review can retry the same head against a new base without reusing a stale receipt',t=>{
+  const f=fixture(t)
+  const oldReceipt='approved/automatic/'+f.base+'/'+f.head+'.json'
+  const staged=f.reviewAuto()
+  assert.equal(f.reviewAuto(),staged)
+  assert.equal(JSON.parse(f.read(oldReceipt)).base,f.base)
+  assert.throws(()=>f.publish(),/Not merged on main/)
+
+  const newBase=f.commit(f.git('rev-parse',f.base+'^{tree}'),f.base)
+  f.accept(newBase)
+  assert.throws(()=>f.reviewAuto(),/Base changed/)
+  const merge=f.commit(f.original,newBase,f.head)
+  const newReceipt='approved/automatic/'+newBase+'/'+f.head+'.json'
+  f.reviewAuto(merge)
+  assert.equal(JSON.parse(f.read(oldReceipt)).base,f.base)
+  assert.equal(JSON.parse(f.read(newReceipt)).base,newBase)
+  f.accept(merge)
+  const published=f.publish(merge)
+  const index=JSON.parse(f.read(indexKey))
+  assert.equal(index.accepted,merge)
+  assert.equal(index.sites[0].head,merge)
+  assert.equal(f.publish(merge),published)
 })
 
 test('reviewed miniature refresh is atomic, independently pinned and retryable',t=>{

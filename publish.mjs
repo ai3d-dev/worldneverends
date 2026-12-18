@@ -119,30 +119,43 @@ async function preparePublication(rev){
 }
 
 async function releaseWith(push,mode,rev,...args) {
-  assert(['review','publish','refresh'].includes(mode))
+  assert(['review','review-auto','publish','refresh'].includes(mode))
+  const staging=mode==='review'||mode==='review-auto'
   const [base,head,...other]=text('show','-s','--format=%P',id(rev)).split(' ')
   assert.equal(other.length,0)
   const recipe=await check(id(base),id(head),rev)
   const {coord}=recipe
-  const receipt='approved/'+head+'.json'
+  const manualReceipt='approved/'+head+'.json'
+  // An automated candidate can be rebuilt against a newer main without
+  // replacing a receipt for the same head and an earlier base.
+  const automaticReceipt='approved/automatic/'+base+'/'+head+'.json'
+  const receipt=mode==='review-auto'?automaticReceipt:manualReceipt
   git('fetch','--quiet','--no-tags','origin','refs/heads/main')
   const main=text('rev-parse','FETCH_HEAD')
-  const history=mode==='review'?null:text('rev-list','--first-parent',main).split('\n')
-  if(mode==='review')assert.equal(base,main,'Base changed, repeat review')
+  const history=staging?null:text('rev-list','--first-parent',main).split('\n')
+  if(staging)assert.equal(base,main,'Base changed, repeat review')
   else assert(history.includes(rev),'Not merged on main')
   const old=text('ls-remote','--heads','origin',ref).split('\t')[0]
   if(old)git('fetch','--quiet','--no-tags','origin',id(old))
-  const prior=read(old,receipt)
+  const manual=read(old,manualReceipt)
+  const automatic=read(old,automaticReceipt)
   const decision={coord,base,head,tree:text('rev-parse',rev+'^{tree}'),digest:digest(recipe)}
-  if(mode==='review') {
+  if(staging) {
     const [expected,image]=args
     assert.equal(decision.digest,expected,'Reviewed digest mismatch')
     const bytes=readFileSync(image)
     const miniatureDigest=webp(bytes)
     const approval={...decision,miniatureDigest}
+    const prior=mode==='review-auto'?automatic:manual
     if(prior){assert.deepEqual(JSON.parse(prior),approval);return old}
+    const other=mode==='review-auto'?manual:automatic
+    if(other){
+      const approved=JSON.parse(other)
+      if(approved.base===base)assert.deepEqual(approved,approval)
+    }
     return advance(old,{[receipt]:JSON.stringify(approval),[miniKey(miniatureDigest)]:bytes},'Stage approved miniature and exact review for '+coord)
   }
+  const prior=automatic??manual
   assert(prior,'No approval for this candidate')
   const approval=JSON.parse(prior),{miniatureDigest}=approval
   assert.deepEqual(approval,{...decision,miniatureDigest},'Review criteria changed')

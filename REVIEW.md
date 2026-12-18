@@ -4,7 +4,7 @@ Only reviewed content belongs in public Git. Never upload a private draft or its
 
 ## Review a content-only pull request
 
-Use a trusted copy of the kit from the current main branch. Protect main, delivery and workflow definitions from contributor writes, require current review on main and dismiss stale approvals. Never accept unrelated paths or automatically merge. A PR can propose changes to its own workflow, so independently repeat verification with trusted tooling. The read-only preflight checks out the base and reads the synthetic merge as Git data. No PR code, writes, uploads or deployment secrets are needed. Use disposable runners with resource limits. The static validator and reconstruction check do not replace isolation, traversal, visual and rights review.
+Use a trusted copy of the kit from the current main branch. Protect main, delivery and workflow definitions from contributor writes, require current review on main and dismiss stale approvals. Never accept unrelated paths. A maintainer merges manually reviewed pull requests. A PR can propose changes to its own workflow, so independently repeat verification with trusted tooling. The read-only preflight checks out the base and reads the synthetic merge as Git data. No PR code, writes, uploads or deployment secrets are needed. Use disposable runners with resource limits. The static validator and reconstruction check do not replace isolation, traversal, visual and rights review.
 
 For an approved PR, fetch the current synthetic merge and verify its exact parents. Use full lowercase Git IDs. Run reconstruction on an isolated read-only runner with Node 22+ and the pinned lockfile.
 
@@ -28,6 +28,16 @@ node publish.mjs review "$MERGE" "$APPROVED_DIGEST" "$WEBP_PATH"
 Use a two-parent merge commit at that exact head, with no base change. The main push triggers an independent read-only rebuild. A separate job uses only trusted code from the prior base and built-in Node modules to verify the release and fast-forward delivery. It has no app or Cloudflare credentials. Inspect the run and verify both the coordinate and its pinned link. Publication is complete only once the accepted SHA is visible in the index. Verify live playback separately.
 
 If a job fails, rerun after resolving the cause. For manual recovery, fetch main and delivery into an isolated trusted checkout, repeat verification against the actual merge and run `node publish.mjs publish "$ACCEPTED_SHA"`. Retry in first-parent order. Concurrent writes cannot overwrite each other. Already published heads are idempotent. Older revisions stay in each site's records. A hidden site reserves the coordinate and exposes no records to the player. Removing public access does not erase Git history.
+
+## Automated publication receipts
+
+Eligible creator-approved new worlds may use the independent Atlas automation when intake is open. It uses a trusted checkout to check the exact candidate and render its miniature before merging. To stage an automated receipt, the isolated release job runs:
+
+```sh
+node publish.mjs review-auto "$MERGE" "$CHECKED_DIGEST" "$WEBP_PATH"
+```
+
+The receipt binds the checked merge base and head. If main changes before the automation can fast-forward it, the candidate must be rebuilt against the new base. The old receipt stays in Git and cannot approve the new base. The ordinary main push workflow still reconstructs the content and verifies the exact receipt before adding a world to the Atlas. Manual reviews continue to use the procedure above.
 
 ## Refresh one published miniature
 
