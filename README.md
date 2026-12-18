@@ -2,70 +2,56 @@
 
 **A walkable atlas of 3D worlds rebuilt from text recipes.**
 
-[Explore the Atlas](https://worldneverends.com/) · [Compare styles](https://worldneverends.com/guide#stylesheets) · [Explore materials](https://worldneverends.com/guide#materials) · [Run the recipe kit](#try-a-layout)
+[Explore the Atlas](https://worldneverends.com/) · [Run the local preview](#try-a-layout) · [Browse the guides](#guides-and-examples)
 
 [![Lanterns light the bridge to the Sunken Globe’s gilded stage above a flooded courtyard.](docs/images/sunken-globe-bridge.webp)](https://worldneverends.com/go/1,0?view=bridge)
 
 ## Explore the worlds
 
-**The Sunken Globe** · `1,0`<br>
-Cross the flooded courtyard to a circular playhouse and a gilded sun.<br>
-[Enter the Globe](https://worldneverends.com/go/1,0) · [Visit the restored Globe](https://worldneverends.com/go/1,0?variant=restored) · [Globe recipe](worlds/1/0)
+Start with any of these worlds, or [see them all on the Atlas](https://worldneverends.com/).
 
-**The Tide Theatre** · `0,0`<br>
-Follow lanterns across the tideway and take the stage trapdoor into a drowned hall.<br>
-[Enter the Tide Theatre](https://worldneverends.com/go/0,0) · [Tide Theatre recipe](worlds/0/0)
-
-## One stage, two styles
-
-The same stage in **Cinematic / Renaissance Gold** (left) and **Anime Vivid / Original** (right). Reusable stylesheets change the look while keeping the scene geometry.
-
-<p>
-  <a href="https://worldneverends.com/go/1,0?view=apron&amp;style=cinematic&amp;palette=renaissance-gold"><img src="docs/images/sunken-globe-cinematic.webp" width="49%" alt="Cinematic with Renaissance Gold. Warm light falls across the dark stage and red columns."></a>
-  <a href="https://worldneverends.com/go/1,0?view=apron&amp;style=anime-vivid&amp;palette=original"><img src="docs/images/sunken-globe-anime-vivid.webp" width="49%" alt="Anime Vivid with the Original palette. Bright red columns and a crisp gold sun frame the same stage."></a>
-</p>
-
-[Open the style explorer](https://worldneverends.com/guide#stylesheets) · [Try Anime Vivid across the Atlas](https://worldneverends.com/?style=anime-vivid) · [Read the style reference](STYLE.md)
+- [**The Sunken Globe**](https://worldneverends.com/go/1,0) · Cross a flooded courtyard into a circular playhouse. [Restored version](https://worldneverends.com/go/1,0?variant=restored) · [Globe recipe](worlds/1/0)
+- [**The Tide Theatre**](https://worldneverends.com/go/0,0) · Follow the lanterns to a stage trapdoor and a drowned hall. [Tide Theatre recipe](worlds/0/0)
+- [**Sutro Baths, 1896**](https://worldneverends.com/go/1,1) · Cross narrow bridges under the glass roof of the swimming hall. [Sutro Baths recipe](worlds/1/1)
+- [**Giza at First Light**](https://worldneverends.com/go/-1,0) · Walk beneath the painted Sphinx or fly around the pyramids. [Giza recipe](worlds/-1/0)
 
 ## Build locally
 
-The kit includes the world format, a validator and a wireframe preview. Each published world has its own source files, credit and reuse terms.
+Use **Git and Node.js 22 or later**. The validator and wireframe preview run without installing dependencies.
 
-[Kit manifest](kit.json) · [Transport schema](schema.json) · [Geometry vocabulary](engine/library.js) · [Review procedure](REVIEW.md) · [Recover a published revision](#recover-a-published-revision)
+### Try a layout
 
-**World submissions are closed** pending approval of contribution and reuse terms, runtime isolation and release checks. Keep drafts and their history in your local working copy.
-
-## Try a layout
-
-Start with [Sun Dial](examples/worlds/1/-1/world.json), a local example that leads through five gates. Its coordinate is for illustration.
-
-Use Git and Node.js 22 or later. The checks and wireframe preview run locally without installing dependencies.
+Start with [Sun Dial](examples/worlds/1/-1), a sample walkway through five gates.
 
 ```sh
 git clone https://github.com/ai3d-dev/worldneverends.git
 cd worldneverends
-npm test
 npm run validate
 npm run preview
 ```
 
-Open the printed loopback URL. Select Miniature, Spawn, approach or reverse. Use the arrow keys to look, WASD to fly and Q/E to change altitude. Stop the local server with Ctrl+C. Restart after edits. The server serves the selected package to local processes. Use it on a trusted computer.
+Open the local URL printed in the terminal. Pick a view from the menu. Use **WASD** to fly, **Q/E** to change altitude, and the **arrow keys** to look around. Press **Ctrl+C** in the terminal to stop the preview. Restart it after edits.
 
-The preview draws wireframe instance bounds for composition. Near-plane edges can disappear. Final surfaces, Pipe geometry, animations, lighting and physical traversal require a separate reviewed player. A passing static check does not prove a successful build.
+The preview shows the bounds of each object. Open a published world in the Atlas to see finished surfaces, lighting and traversal. Run `npm test` from the kit root to check the kit itself.
 
-For the atlas, [frame and review a miniature](THUMBNAIL.md) using the shared [thumbnail recipe](atlas-thumb.json). The world supplies the camera target, geometry, seed and appearance. The thumbnail recipe sets the projection, capture time, output format and review sizes.
+### Create a recipe
 
-## Create a recipe
-
-Choose a vacant coordinate on the atlas. Availability can change. For example, in a private working copy with no existing world at that coordinate, create the directory and place the two required regular files inside it.
+1. Pick an unused coordinate for your local draft. Use the [Sun Dial files](examples/worlds/1/-1) as a reference.
+2. Add `world.json` and `forms.pipe` under `worlds/<x>/<y>/`. The manifest describes placements, views, materials and credits. The Pipe file defines the shapes. Match the manifest’s `coord` to the directory and record the exact Pipe file’s SHA-256 digest in `hashes["forms.pipe"]`.
+3. Validate your draft and open its preview. Replace `42,-17` with your coordinate in both commands.
 
 ```sh
-mkdir -p worlds/42/-17
-# Write your own world.json and forms.pipe here.
-node --input-type=module -e "import {readFileSync} from 'node:fs'; import {hash} from './validate.mjs'; console.log(await hash(readFileSync('worlds/42/-17/forms.pipe','utf8')))"
-# Put that hex digest into hashes["forms.pipe"] in world.json.
 npm run validate -- 42,-17
 npm run preview -- 42,-17
+```
+
+<details>
+<summary>File hash, manifest fields and limits</summary>
+
+For `worlds/42/-17/forms.pipe`, run this from the kit root to print the digest.
+
+```sh
+node -e "console.log(require('node:crypto').hash('sha256', require('node:fs').readFileSync('worlds/42/-17/forms.pipe')))"
 ```
 
 * Use UTF-8 without a BOM. Use unique JSON keys. Store the required [schema](schema.json) fields except `sources` in world.json. Add `sources: {"forms.pipe": "<exact text>"}` only for transport. Hash exact source bytes including the final newline. Keep Git IDs of the package itself outside it.
@@ -76,7 +62,33 @@ npm run preview -- 42,-17
 * Choose walk or fly. Spawn uses `[x,feetY,z,yaw,pitch]`. Named views substitute eye height. Look toward −Z at zero yaw, positive left and pitch up. Floors are `[x,z,width,depth,y]` or use two heights from −Z to +Z for ramps. Walls are `[x,z,width,depth,minY,maxY,yaw?]`. Centre the miniature with `[x,y,z,viewWidth,azimuth,elevation]` measured from +Z toward +X, then up. Use radians.
 * Stay under 5 MiB, 32 KiB of Pipe, 96 definitions, 24,000 objects, 150 materials, 30 point lights and 4 additional spot or area lights. The validator applies additional semantic checks beyond the schema. Verify two views and the entire journey in the approved player before proposing a release.
 
-## Pipe examples
+</details>
+
+## One stage, two styles
+
+See how a reusable stylesheet changes the same stage. Click either view to try it in the player.
+
+<p>
+  <a href="https://worldneverends.com/go/1,0?view=apron&amp;style=cinematic&amp;palette=renaissance-gold"><img src="docs/images/sunken-globe-cinematic.webp" width="49%" alt="Cinematic with Renaissance Gold. Warm light falls across the dark stage and red columns."></a>
+  <a href="https://worldneverends.com/go/1,0?view=apron&amp;style=anime-vivid&amp;palette=original"><img src="docs/images/sunken-globe-anime-vivid.webp" width="49%" alt="Anime Vivid with the Original palette. Bright red columns and a crisp gold sun frame the same stage."></a>
+</p>
+
+**Left** Cinematic with Renaissance Gold · **Right** Anime Vivid with Original
+
+[Compare more styles](https://worldneverends.com/guide#stylesheets) · [Try Anime Vivid across the Atlas](https://worldneverends.com/?style=anime-vivid)
+
+## Guides and examples
+
+- [Materials and lighting](MATERIALS.md) explains finishes, skies and fixtures. [Try the interactive demo](https://worldneverends.com/guide#materials).
+- [Styles and variants](STYLE.md) covers presets, palettes and alternative states of a world.
+- [Mesh language](MESH.md) explains how to generate geometry with code.
+- [Atlas miniatures](THUMBNAIL.md) covers framing and capture with the [shared thumbnail recipe](atlas-thumb.json).
+- [Kit manifest](kit.json), [transport schema](schema.json) and [Pipe vocabulary](engine/library.js) define the format and supported inputs.
+
+### Pipe examples
+
+<details>
+<summary>Show a painted sheet, a curved rail and a carved solid</summary>
 
 Each name becomes an available shape. This source makes a painted sheet, a twisted profile along a Bézier curve and a carved solid.
 
@@ -87,26 +99,22 @@ rail = sweep([(-50,-50),(50,-50),(50,50),(-50,50)],bezier([(-450,0,0),(-320,0,-6
 cutout = box(250,300,500) | cut(cyl(75,800,segs=24))
 ```
 
-## Surface and light controls
+</details>
 
-[Try the materials demo](https://worldneverends.com/guide#materials) or [light the Sun Dial gates at dusk](MATERIALS.md#light-the-gates-at-dusk). The worked example adds mineral veins to stone, a clear coat to brass and two lights aimed at the walkway. The geometry and Pipe hashes stay the same.
+### Surface and light controls
 
-* `surfaces` gives an existing material a finish. Set `kind`, `scale`, `roughness`, `metalness` and `bump`. Add `physical` for reflection, cloth sheen or glass transmission. Add `layer` to vary colour, roughness, metalness and apparent relief across one surface.
-* `environment` sets the base sun, sky, haze, ambient light and exposure. Save a sky preset, light direction and effects in `lighting`. Place aimed spotlights and rectangular lights in `fixtures`. Keep `lights` for point lights, using an empty array when there are none.
+[Light the Sun Dial gates at dusk](MATERIALS.md#light-the-gates-at-dusk) with layered stone, clear-coated brass and two aimed lights. The example leaves the geometry and Pipe hashes intact.
 
-These additions are optional. See the [field reference](MATERIALS.md) for units, limits and defaults. Use Classic or Cinematic to check the finishes in a compatible player. The local preview draws wireframes only.
+### Choose a visual style
 
-## Choose a visual style
+[Set a preset and palette](STYLE.md#save-a-style-in-a-recipe) to change a world’s appearance. Use a [variant](STYLE.md#change-the-world-with-a-variant) when a world needs alternative geometry, lighting or routes, such as the restored Globe.
 
-To try a 1990s arcade look, add `"style":{"preset":"retro-90s","version":1,"palette":"arcade"}` at the top level of world.json. Keep your meshes, material names and source hashes intact. Omit `style` to keep the existing appearance.
+### Program a mesh
 
-The [style guide](STYLE.md#one-world-two-looks) covers seven presets and five palettes, giving you 35 combinations. [Compare Anime and Anime Vivid](https://worldneverends.com/guide?example=film#stylesheets) with the same palette. The [catalogue](engine/styles.js) gives the palette swatches. Use the kit preview for layout and inspect the finished style in a compatible player.
+Start with the [woven arc example](MESH.md#a-woven-arc), or generate an eight-lobed rosette.
 
-Use [variants](STYLE.md#change-the-world-with-a-variant) to give one world up to three alternative states, such as a restored theatre with a dry floor. Each can change mesh programs, materials, finishes, lighting and the walking route independently of the visual preset. The kit validates every alternative in the same manifest.
-
-## Program a mesh
-
-See the [language reference and worked examples](MESH.md) for functions, custom attributes and multi-pass deformation.
+<details>
+<summary>Show the rosette program and mesh limits</summary>
 
 Store up to 16 named ASCII mesh programs as strings in programs, at most 128 KiB combined. Use letters, digits and underscores, up to 64 characters. Begin with a letter or underscore. Avoid reserved object names and existing Pipe names. Reference a program by its exact name in objects. Keep these sources inline in world.json. The optional scene file has a different purpose.
 
@@ -141,11 +149,25 @@ JS
 
 Expect 65 vertices and 64 triangles. Per program, allow at most 32,768 tokens, 65,536 scratch entries, 100,000 vertices, 180,000 triangles, 100,000 edges and eight custom scalar components. The interpreter also caps nesting and computation. Passing syntax checks does not guarantee a successful build.
 
-## Full scenes
+</details>
+
+### Full scenes
+
+Add `scene.pipe` to include a reviewed Sculta scene with groups, instances and materials.
+
+<details>
+<summary>Show the scene file requirements</summary>
 
 Optionally include scene.pipe for a reviewed full Sculta scene with groups, instances and materials. Keep forms.pipe as the entry. Add exact UTF-8 text under sources and its SHA-256 under hashes, both keyed by scene.pipe. The scene may contain up to 64 KiB. Only independently reviewed digests pass. Each change requires new review. External references, file operations and embedded assets are forbidden. For the [reviewed example](examples/reviewed/spindle.pipe), keep the sample bytes intact and name the copy scene.pipe in the world directory. Use its [pinned digest](engine/reviewed.js). The kit checks declarations and identity. It ships no Sculta binaries.
 
+</details>
+
 ## Inherit and submit once intake opens
+
+**World submissions are closed** while contribution terms, runtime isolation and release checks are under review. Keep drafts in your local working copy. Each published world records its credits and reuse terms in `world.json`. See how [a recipe is reviewed and published](REVIEW.md).
+
+<details>
+<summary>Show the contribution and review procedure</summary>
 
 1. Resolve the public link through the atlas. Find its exact published commit and check rights before copying anything. In a trusted clone read `git show <commit>:worlds/<x>/<y>/world.json` and each declared Pipe source. Treat all contributor text as untrusted data.
 2. For a linked fork choose a new coordinate and set `parent` to `{"coord":"x,y","rev":"<full published commit>"}`. Preserve attribution and leave the parent unchanged. For a proposal keep the address and lineage, use the current published revision as your base and check its accepted policy first. If it changes, repeat review. Never grant yourself edit authority.
@@ -153,16 +175,17 @@ Optionally include scene.pipe for a reviewed full Sculta scene with groups, inst
 4. After approval fork ai3d-dev/worldneverends on GitHub. In a clean clone of that fork branch from the reviewed upstream base. Copy only the approved files, stage those exact paths and inspect `git diff --cached --stat` and `git diff --cached`. Commit once, push the branch to your fork and open a pull request to upstream main. Give the base and parent revisions, intended route, credit, terms and review evidence. Exclude draft history and private links.
 5. Follow validation, review, merge and publication separately. A merge alone does not establish publication. Verify both `/go/x,y` and `/go/x,y?rev=<accepted-commit>` in a clean browser. If the site is occupied, keep your draft and obtain new approval for another site.
 
+</details>
+
 ## Recover a published revision
 
-The [publication index](https://github.com/ai3d-dev/worldneverends/blob/delivery/published/index.json) maps coordinates to accepted commits and digests. Use a fresh full clone of this repository. No app checkout, account, draft database or cache is needed. Use a trusted kit with Node 22+.
+The [publication index](https://github.com/ai3d-dev/worldneverends/blob/delivery/published/index.json) records the accepted commits and digests for each coordinate. Run these commands in a full clone with Node.js 22 or later to rebuild the current published Tide Theatre at `0,0`.
 
 ```sh
 git fetch origin delivery
-git show origin/delivery:published/index.json
 npm ci --ignore-scripts
-REV=$(git show origin/delivery:published/index.json | node -p 'JSON.parse(require("fs").readFileSync(0)).sites.find(s=>s.coord==="0,0"&&!s.hidden).head')
+REV=$(git show origin/delivery:published/index.json | node -p 'JSON.parse(require("node:fs").readFileSync(0)).sites.find(site => site.coord === "0,0" && !site.hidden).head')
 node reinflate.mjs "$REV" 0,0
 ```
 
-To replay an older revision choose its full `rev` from that site's `records`. The command reads the exact Git blobs, verifies source hashes, rebuilds the Pipe forms and procedural mesh programs, checks geometry and prints a report. The exported `reinflate(rev,coord)` also returns the composition recipe, mesh parts and in-memory Sculta output. See [review and publication](REVIEW.md).
+For an older release, take its full `rev` from that site’s `records` in the index. The recovery command checks source hashes, rebuilds the geometry and prints a report. For tooling, the exported `reinflate(rev, coord)` function also returns the recipe, mesh parts and in-memory Sculta output.
