@@ -9,6 +9,8 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      kit-change: ${{ steps.preflight.outputs.kit-change }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -16,6 +18,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Inspect synthetic merge as data only
+        id: preflight
         env:
           NUMBER: ${{ github.event.pull_request.number }}
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -23,5 +26,25 @@ jobs:
         run: |
           set -eu
           git fetch --no-tags https://github.com/ai3d-dev/worldneverends.git "refs/pull/$NUMBER/merge"
+          MERGE=$(git rev-parse FETCH_HEAD)
+          test "$(git show -s --format=%P "$MERGE")" = "$BASE $HEAD_SHA"
+          if git diff --quiet "$BASE" "$MERGE" -- worlds/; then
+            echo 'kit-change=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           npm ci --ignore-scripts --no-audit
-          timeout 60 node --max-old-space-size=256 verify.mjs "$BASE" "$HEAD_SHA" "$(git rev-parse FETCH_HEAD)"
+          timeout 60 node --max-old-space-size=256 verify.mjs "$BASE" "$HEAD_SHA" "$MERGE"
+  kit:
+    needs: check
+    if: needs.check.outputs.kit-change == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Test recipe-kit code and publisher
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npm test
