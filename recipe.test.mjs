@@ -1,18 +1,24 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,symlinkSync,unlinkSync} from 'node:fs'
+import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,symlinkSync,unlinkSync,existsSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {tmpdir} from 'node:os'
 import {resolve,join} from 'node:path'
 import {schema,coordinate,validate,hash} from './validate.mjs'
 import {unpack} from './recipe.mjs'
 import {presets,palettes} from './engine/styles.js'
+import {variation} from './engine/variants.js'
 import {digest} from './publish.mjs'
 
 const example='examples/worlds/1/-1/'
 const world=readFileSync(example+'world.json')
 const source=readFileSync(example+'forms.pipe')
 const data=await unpack('1,-1',world,source)
+const triangle='vertex(0,0,0); vertex(1,0,0); vertex(0,1,0); tri(0,1,2);'
+const altered={
+  programs:{fin:triangle},slots:{fin:['stone']},objects:[['fin','stone',0,0,0,1,1,1]],
+  variants:{restored:{label:'Restored',programs:{fin:triangle+' tri(2,1,0);'},slots:{fin:['gold']}}}
+}
 
 test('schema matches distribution and canonical addresses',()=>{
   assert.deepEqual(schema,JSON.parse(readFileSync('schema.json')))
@@ -78,11 +84,56 @@ test('inspect untrusted merges without running their tree and race two claims',a
   assert.throws(()=>claim(root,'mismatched scene',{hashes},folder=>writeFileSync(join(folder,'scene.pipe'),spindle+' ')))
   const opened=claim(root,'open',{editPolicy:'open'})
   claim(opened.merge,'accepted',{editPolicy:'open'})
+  // Full verification is available after installing the pinned geometry dependency.
+  if(existsSync('node_modules/sculta-3d')){
+    const verify=changes=>{
+      const {head,merge}=claim(root,'variants',changes)
+      return JSON.parse(run('node',resolve('verify.mjs'),root,head,merge))
+    }
+    const report=verify(altered)
+    assert.equal(report.instanceTriangles,1)
+    assert.equal(report.variants.restored.instanceTriangles,2)
+    assert.notEqual(report.programs[0].geometrySha256,report.variants.restored.programs[0].geometrySha256)
+    const invalid={...altered,variants:{invalid:{label:'Bad mesh',programs:{fin:'material(2); '+triangle}}}}
+    assert.throws(()=>verify(invalid),/faceMaterials/)
+  }
 })
 test('kit pins the shipped validator and vocabulary',async()=>{
   const kit=JSON.parse(readFileSync('kit.json'))
-  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js'}))
+  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
     assert.equal(await hash(readFileSync(file,'utf8')),kit[name+'Sha256'])
+})
+
+test('variants preserve the reviewed identity and combine only named replacements',async()=>{
+  const style={version:1,preset:'classic',palette:'original'}
+  const restored={...altered.variants.restored,materials:{stone:'#ba9113'},floors:[[0,0,4,4,0]],walls:[],style}
+  const base={...data,...altered,variants:{restored,other:{label:'Other'},third:{label:'Third'}}}
+  const before=structuredClone(base)
+  await validate(base)
+  const selected=variation(base,'restored')
+  assert.deepEqual(selected,{...data,objects:altered.objects,style,programs:restored.programs,
+    slots:restored.slots,materials:{...data.materials,...restored.materials},floors:restored.floors,walls:[]})
+  assert.deepEqual(base,before)
+  for(const key of ['',null,undefined,'unknown','constructor','__proto__'])assert.equal(variation(base,key),base)
+  assert.equal(variation(data,'restored'),data)
+  assert.equal(variation(selected,'other'),selected)
+  assert.notEqual(digest(base),digest(selected))
+})
+
+test('variants reject unknown overrides, protected data and invalid expanded versions',async()=>{
+  const base={...data,...altered}
+  const patch={label:'Restored'}
+  for(const extra of [
+    {label:' '},{label:'a'.repeat(61)},{objects:[]},{title:'new'},{rights:'new'},{coord:'3,1'},
+    {variants:{}},{hashes:{}},{sources:{}},{materials:{new:'#ffffff'}},{programs:{new:triangle}},
+    {slots:{new:['gold']}},{slots:{fin:['missing']}},{programs:{fin:'unknown();'}},
+    {programs:{fin:'vertex(nv(missing),0,0);'}},{walls:[[0,0,1,1,2,1]]},{floors:[[0,0,-1,1,0]]},
+    {style:{version:1,preset:'minimal',palette:'arcade',treatment:'playhouse'}}
+  ])await assert.rejects(validate({...base,variants:{test:{...patch,...extra}}}))
+  for(const variants of [null,[],{a:{}},{a:patch,b:patch,c:patch,d:patch},{constructor:patch},{'1':patch}])
+    await assert.rejects(validate({...base,variants}))
+  await assert.rejects(validate({...base,programs:{fin:triangle,other:triangle},
+    variants:{test:{...patch,programs:{fin:triangle.padEnd(131072)}}}}),/128 KiB/)
 })
 
 test('style vocabulary, suggested pairings and published schema agree',async()=>{

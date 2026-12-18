@@ -78,6 +78,26 @@ for (const [preset,{palette}] of Object.entries(presets)) {
 JS
 ```
 
+## Change the world with a variant
+
+Use a variant when the scene itself changes. In a flooded theatre, a `restored` variant can replace the water mesh with paving, repair torn banners and open a walkable floor. A visitor can then choose the retro preset independently.
+
+| Query | Result for a world with a restored variant |
+| --- | --- |
+| `?variant=restored` | Restored geometry with its saved appearance |
+| `?style=retro-90s` | Default geometry with the arcade look |
+| `?variant=restored&style=retro-90s` | Restored geometry with the arcade look |
+
+For an exact revision use `?rev=<full-commit-id>&variant=restored&style=retro-90s`. Removing the variant or supplying an unknown ID selects the default world.
+
+Add an optional `variants` map to `world.json` with up to three IDs. Use the material naming rules. Each entry needs a plain-text `label` of 1 to 60 characters. For a simple example, add `"variants":{"restored":{"label":"Restored","materials":{"stone":"#dab984"}}}` to the Sun Dial example to recolour its stone.
+
+* `programs`, `slots` and `materials` replace individual entries by existing key. To replace a surface, keep its program name and write a new mesh using the same local coordinates. Keep the original object placements.
+* `floors`, `walls` and `style` each replace the whole field. Supply all walkable areas and barriers you want to keep. Include the full style selection when replacing it.
+* Omitted fields inherit the base. No other overrides or nested variants are allowed. All versions share the same title, coordinate, authorship, Pipe sources, hashes and review.
+
+The [selector](engine/variants.js) exports `variation(recipe,id)`. It returns a selected recipe without the variants map or display label, or the original recipe for an absent or unknown ID. The complete package must fit 5 MiB. The default world and every expanded version must each meet all recipe limits, including 128 KiB of mesh code. Validate the complete manifest. During review, `node reinflate.mjs <commit> <x,y>` rebuilds all variants and reports their geometry under `variants`.
+
 ## Review the result
 
 1. Save your chosen fragment in the local manifest. Run `npm run validate -- 42,-17` with your own coordinate. The wireframe preview checks layout only.

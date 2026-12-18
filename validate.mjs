@@ -1,6 +1,7 @@
 import { validatePipe } from './engine/policy.js'
 import { checkMesh } from './engine/mesh.js'
 import { presets, palettes } from './engine/styles.js'
+import { variation } from './engine/variants.js'
 
 const num = (minimum = -1e6, maximum = 1e6) => ({type:'number',minimum,maximum})
 const n = num(), positive = {...num(),exclusiveMinimum:0}
@@ -58,8 +59,13 @@ const fields = {
   walls:list(choice(tuple(n,n,positive,positive,n,n),tuple(n,n,positive,positive,n,n,n)),24000),
   views:dict(pose,64),mini:tuple(n,n,n,positive,n,n)
 }
+const variant = record({label:text(60)})
+for(const key of ['programs','slots','materials','floors','walls','style']){
+  variant.properties[key]=fields[key]
+}
+fields.variants = {...dict(variant,3),minProperties:0}
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['animation','programs','slots','surfaces','environment','style'].includes(k))
+schema.required = schema.required.filter(k=>!['animation','programs','slots','surfaces','environment','style','variants'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -153,5 +159,10 @@ export async function validate(recipe,{reviewed=new Set()}={}){
   })
   if(recipe.animation?.some(([i])=>i>=recipe.objects.length)) throw Error('Unknown animated object')
   if(recipe.walls.some(w=>w[4]>=w[5])) throw Error('Inverted wall')
+  // variation removes the catalogue. Each expanded recipe receives the
+  // same size, source, geometry and trust checks as the default version.
+  for(const id of Object.keys(recipe.variants??{})){
+    await validate(variation(recipe,id),{reviewed})
+  }
   return recipe
 }

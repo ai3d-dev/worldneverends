@@ -64,6 +64,8 @@ To try a 1990s arcade look, add `"style":{"preset":"retro-90s","version":1,"pale
 
 The [style guide](STYLE.md) covers the five presets, palette combinations, camera framing and review steps. The [catalogue](engine/styles.js) gives the palette swatches. Use the kit preview for layout and inspect the finished style in a compatible player.
 
+Use [variants](STYLE.md#change-the-world-with-a-variant) to give one world up to three alternative states, such as a restored theatre with a dry floor. Each can change mesh programs, materials and the walking route independently of the visual preset. The kit validates every alternative in the same manifest.
+
 ## Program a mesh
 
 See the [language reference and worked examples](MESH.md) for functions, custom attributes and multi-pass deformation.

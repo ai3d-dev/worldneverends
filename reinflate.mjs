@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {unpack,worldPath,basicFiles,filenames,limit} from './recipe.mjs'
 import {buildMesh} from './engine/mesh.js'
+import {variation} from './engine/variants.js'
 import {validatePipe} from './engine/policy.js'
 import {exportMesh} from 'sculta-3d'
 
@@ -57,6 +58,22 @@ function inspect(part){
   return {name,vertices,triangles,edges:(edges?.length??0)/2,geometrySha256:digest.digest('hex')}
 }
 
+// Each version is built separately. Only the reviewed Pipe inputs are shared.
+function reconstruct(recipe,inputs){
+  const programs=Object.entries(recipe.programs??{}).map(([name,source])=>({
+    name,...buildMesh(source,{seed:recipe.seed,inputs})
+  }))
+  const parts=new Map([...inputs,...programs].map(p=>[p.name,p]))
+  let instanceTriangles=0
+  for(const [name,material] of recipe.objects){
+    assert(parts.has(name)&&Object.hasOwn(recipe.materials,material))
+    instanceTriangles+=parts.get(name).index.length/3
+  }
+  for(const p of programs)if(p.faceMaterials)assert(p.faceMaterials.every(i=>i<(recipe.slots?.[p.name]?.length??1)))
+  const summary={instances:recipe.objects.length,instanceTriangles,programs:programs.map(inspect)}
+  return {parts,summary}
+}
+
 export async function reinflate(rev,coord){
   assert.match(rev??'',/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/,'Supply full commit SHA and x,y')
   assert.equal(git('cat-file','-t',rev).toString().trim(),'commit')
@@ -73,21 +90,16 @@ export async function reinflate(rev,coord){
   const formGLB=await exportMesh(forms,'glb',{scene:true})
   const inputs=decode(formGLB)
   assert.deepEqual(inputs.map(p=>p.name).sort(),validatePipe(forms).sort())
-  const programs=Object.entries(recipe.programs??{}).map(([name,source])=>({
-    name,...buildMesh(source,{seed:recipe.seed,inputs})
+  const {parts,summary}=reconstruct(recipe,inputs)
+  const variants=Object.fromEntries(Object.entries(recipe.variants??{}).map(([id,{label}])=>{
+    const version=variation(recipe,id)
+    return [id,{label,...reconstruct(version,inputs).summary}]
   }))
-  const parts=new Map([...inputs,...programs].map(p=>[p.name,p]))
-  let instanceTriangles=0
-  for(const [name,material] of recipe.objects){
-    assert(parts.has(name)&&Object.hasOwn(recipe.materials,material))
-    instanceTriangles+=parts.get(name).index.length/3
-  }
-  for(const p of programs)if(p.faceMaterials)assert(p.faceMaterials.every(i=>i<(recipe.slots?.[p.name]?.length??1)))
   const sceneGLB=blobs['scene.pipe']?await exportMesh(recipe.sources['scene.pipe'],'glb',{scene:true}):undefined
   const report={rev,coord,title:recipe.title,wasmSha256,
     files:Object.fromEntries(files.map(f=>[f,sha(blobs[f])])),formsGlbSha256:sha(formGLB),
-    instances:recipe.objects.length,instanceTriangles,
-    forms:inputs.map(inspect),programs:programs.map(inspect),
+    forms:inputs.map(inspect),...summary,
+    ...(recipe.variants?{variants}:{}),
     ...(sceneGLB?{sceneGlbSha256:sha(sceneGLB),scene:decode(sceneGLB).map(inspect)}:{})}
   return {recipe,parts,formGLB,sceneGLB,report}
 }
