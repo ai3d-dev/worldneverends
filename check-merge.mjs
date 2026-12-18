@@ -34,7 +34,13 @@ const globeRevisions = [
   }
 ]
 function ownerRevisionApproved(coord,base,head,merge){
-  const approved=coord==='1,0'&&globeRevisions.find(item=>item.head===head)
+  const sutroRevision={
+    head:'a487195209f345fcef8967d05172e2baab3cc185',
+    priorTree:'f314f20a059693358eb0c6834f8eb9375c8e1359',
+    nextTree:'c657d724a2f6ccaaa0297d4a68c8081e4b5f873b'
+  }
+  const approved=coord==='1,0'?globeRevisions.find(item=>item.head===head):
+    coord==='0,1'&&head===sutroRevision.head?sutroRevision:null
   if(!approved) return false
   const treeAt=commit=>git('rev-parse',commit+':'+worldPath(coord)).toString().trim()
   return treeAt(base)===approved.priorTree&&treeAt(merge)===approved.nextTree
