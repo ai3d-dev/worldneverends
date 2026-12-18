@@ -9,16 +9,29 @@ function rotate(v,a,b,angle){
   v[b]=x*s+y*c
 }
 const corners=Array.from({length:8},(_,i)=>[i&1?1:-1,i&2?1:-1,i&4?1:-1])
-const models=r.objects.map(([,material,x,y,z,w,h,d,a=0,b=0,c=0])=>{
-  const m=r.materials[material]
-  return [typeof m==='string'?m:m[0],corners.map(([i,j,k])=>{
+function bounds(color,x,y,z,w,h,d,a=0,b=0,c=0){
+  return [color,corners.map(([i,j,k])=>{
     const v=[i*w/2,j*h/2,k*d/2]
     rotate(v,0,1,c)
     rotate(v,2,0,b)
     rotate(v,1,2,a)
     return [x+v[0],y+v[1],z+v[2]]
   })]
-})
+}
+const models=[]
+// Attachments use joint-local coordinates. Show the whole character at its
+// authored position instead of drawing those offsets at the world origin.
+const attached=new Set()
+for(const {position:[x,y,z],height=1.8,build=1,yaw=0,colors,attachments=[]} of r.characters??[]){
+  for(const [index] of attachments)attached.add(index)
+  const scale=height/1.8
+  models.push(bounds(colors?.top??'#197372',x,y+height/2,z,.68*build*scale,height,.36*scale,0,yaw))
+}
+for(const [index,[,material,...transform]] of r.objects.entries()){
+  if(attached.has(index))continue
+  const m=r.materials[material]
+  models.push(bounds(typeof m==='string'?m:m[0],...transform))
+}
 const views=[['Miniature',r.mini],['Spawn',r.spawn],...Object.entries(r.views)]
 views.forEach(([name],i)=>menu.add(new Option(name,i)))
 let x,y,z,yaw,pitch,ortho

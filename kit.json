@@ -19,7 +19,7 @@
   "engine": "sculta@0.4.7",
   "upstream": "72f85d57e766fcaab7cf7d23e638c77cd653566a",
   "wasmSha256": "480b64e43733e04c195a6591792a0e42acb9086bc082c122cec5c95818f7b7f9",
-  "validatorSha256": "e7fa7e915a52b0ff9b056d5f89f8271a26d38344b343f0b67b89ff81c4d59af6",
+  "validatorSha256": "81b001fb17163735e1943d6c3b20d93007e0dbf8b798a16160569b621d0849a6",
   "policySha256": "1f90be9dfc465f4043197783c040212277f57f1955e96bfd7b739ffdeb09aa58",
   "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4",
   "optionalFiles": [
@@ -28,6 +28,12 @@
   "programs": {
     "maxNames": 16,
     "maxSourceBytes": 131072
+  },
+  "characters": {
+    "guide": "CHARACTERS.md",
+    "rig": "humanoid-v1",
+    "maxCharacters": 24,
+    "maxAttachmentsPerCharacter": 128
   },
   "meshSha256": "4909f27fc49e4a2a3698eda9a94bf93af9ad5b4a562d4c30fd6d3c6748332538",
   "reviewedSha256": "c90db9916345b8329e248b2e667e218b4aef4e8a41a5602cf16a285c3e0f4fcb",

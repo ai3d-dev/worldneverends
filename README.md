@@ -32,7 +32,7 @@ npm run preview
 
 Open the local URL printed in the terminal. Pick a view from the menu. Use **WASD** to fly, **Q/E** to change altitude, and the **arrow keys** to look around. Press **Ctrl+C** in the terminal to stop the preview. Restart it after edits.
 
-The preview shows the bounds of each object. Open a published world in the Atlas to see finished surfaces, lighting and traversal. Run `npm test` from the kit root to check the kit itself.
+The preview shows object bounds and one standing box per [character](CHARACTERS.md). It skips attached parts. Use the full player to check poses, movement, surfaces and lighting. Run `npm test` from the kit root to check the kit itself.
 
 ### Create a recipe
 
@@ -81,6 +81,7 @@ See how a reusable stylesheet changes the same stage. Click either view to try i
 
 ## Guides and examples
 
+- [Characters and avatars](CHARACTERS.md) shows how to add a waving guide, control an avatar and attach a prop to a joint. [Try the motions](https://worldneverends.com/guide#characters).
 - [Materials and lighting](MATERIALS.md) explains finishes, skies and fixtures. [Try the interactive demo](https://worldneverends.com/guide#materials).
 - [Styles and variants](STYLE.md) covers presets, palettes and alternative states of a world.
 - [Mesh language](MESH.md) explains how to generate geometry with code.
