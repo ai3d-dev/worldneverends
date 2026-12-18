@@ -78,7 +78,9 @@ const files = (forms,scene) => ({
   ...record({'forms.pipe':forms,'scene.pipe':scene}), required:['forms.pipe']
 })
 const sha256 = pattern('^[a-f0-9]{64}$')
-const aiCredit = {...record({name:text(120),model:text(120),role:text(200)}),required:['name']}
+const aiCredit = {...record({
+  name:text(120),model:text(120),role:text(200),totalTokens:boundedInt(1,Number.MAX_SAFE_INTEGER)
+}),required:['name']}
 const citation = {
   ...record({authors:list(text(120),16,1),ai:list(aiCredit,8,1),year:{...integer,minimum:1000,maximum:9999}}),
   required:[],anyOf:[{required:['authors']},{required:['ai']}]

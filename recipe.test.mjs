@@ -37,6 +37,14 @@ test('citations allow public authors and named AI tools without changing the req
     {authors,ai:[]},{ai:[{}]},{ai:[{name:'X',model:' '}]},{ai:[{name:'X',role:'x'.repeat(201)}]},
     {ai:Array(9).fill(ai[0])},{ai:[{name:'X',secret:'private'}]},{authors,other:'extra'}
   ]) await assert.rejects(validate({...data,citation}),/recipe.citation/)
+  for(const totalTokens of [1,Number.MAX_SAFE_INTEGER]){
+    const recipe=await validate({...data,citation:{ai:[{...ai[0],totalTokens}]}})
+    assert.equal(recipe.citation.ai[0].totalTokens,totalTokens)
+  }
+  for(const totalTokens of [0,-1,1.5,'42',null,Number.MAX_SAFE_INTEGER+1]){
+    await assert.rejects(validate({...data,citation:{ai:[{...ai[0],totalTokens}]}}),
+      /recipe\.citation\.ai\[0\]\.totalTokens/)
+  }
   await assert.rejects(validate({...data,credit:undefined,citation:{authors,ai}}),/recipe.credit/)
 })
 test('atlas thumbnail settings select the documented orthographic camera',async()=>{
