@@ -2,7 +2,7 @@
 
 **A walkable atlas of 3D worlds rebuilt from text recipes.**
 
-[Explore the Atlas](https://worldneverends.com/) · [Compare styles](https://worldneverends.com/guide#stylesheets) · [Run the recipe kit](#try-a-layout)
+[Explore the Atlas](https://worldneverends.com/) · [Compare styles](https://worldneverends.com/guide#stylesheets) · [Explore materials](https://worldneverends.com/guide#materials) · [Run the recipe kit](#try-a-layout)
 
 [![Lanterns light the bridge to the Sunken Globe’s gilded stage above a flooded courtyard.](docs/images/sunken-globe-bridge.webp)](https://worldneverends.com/go/1,0?view=bridge)
 
@@ -74,7 +74,7 @@ npm run preview -- 42,-17
 * Begin forms.pipe with `units("mm")`. Use [reviewed lines](engine/library.js) verbatim or define named shapes. Use literal box, cyl, cone, sphere, torus, sheet, loft, extrude2d, revolve, sweep or tube geometry. A sweep or tube can follow a Bézier or NURBS path. Each line permits up to nine edits including at most three move, rot or scale transforms. Apply smooth, flat, unwrap, tangents or vcolor for finish. One supported topology edit per shape can bevel, subdivide, deform or combine solids. See [the allowlist](engine/policy.js) for literal limits. No imports, uploads, host scripts or external assets. Each name must be unique.
 * Place exported geometry in Y-up metres. A 1000 mm cube becomes a unit cube. The object tuple is `[shape,material,x,y,z,scaleX,scaleY,scaleZ]` with optional XYZ Euler radians appended together. Use unit-size geometry centred on the origin when supplying full dimensions as scales. Materials are #RRGGBB strings or `[color,emission,opacity?]`. Lights use `[x,y,z,color,intensity,distance]`. Animate with `[objectIndex,"spin" or "bob",speed,amount]` using a zero-based index.
 * Choose walk or fly. Spawn uses `[x,feetY,z,yaw,pitch]`. Named views substitute eye height. Look toward −Z at zero yaw, positive left and pitch up. Floors are `[x,z,width,depth,y]` or use two heights from −Z to +Z for ramps. Walls are `[x,z,width,depth,minY,maxY,yaw?]`. Centre the miniature with `[x,y,z,viewWidth,azimuth,elevation]` measured from +Z toward +X, then up. Use radians.
-* Stay under 5 MiB, 32 KiB of Pipe, 96 definitions, 24,000 objects, 150 materials and 30 lights. The validator applies additional semantic checks beyond the schema. Verify two views and the entire journey in the approved player before proposing a release.
+* Stay under 5 MiB, 32 KiB of Pipe, 96 definitions, 24,000 objects, 150 materials, 30 point lights and 4 additional spot or area lights. The validator applies additional semantic checks beyond the schema. Verify two views and the entire journey in the approved player before proposing a release.
 
 ## Pipe examples
 
@@ -89,10 +89,12 @@ cutout = box(250,300,500) | cut(cyl(75,800,segs=24))
 
 ## Surface and light controls
 
-Both fields are optional. Provide every property inside each entry you do supply. See the [worked example](examples/worlds/1/-1/world.json). The wireframe viewer ignores shading.
+[Try the materials demo](https://worldneverends.com/guide#materials) or [light the Sun Dial gates at dusk](MATERIALS.md#light-the-gates-at-dusk). The worked example adds mineral veins to stone, a clear coat to brass and two lights aimed at the walkway. The geometry and Pipe hashes stay the same.
 
-* **surfaces** — Map material names to {kind,scale,roughness,metalness,bump}. Choose timber, bronze, limewash, masonry, shingles, fabric, glass, stone, brass, water or plain. Use scale 0.005 to 5000 and 0 to 1 for the last three controls. Each name must already exist in materials. Optionally set uv to true for authored texture coordinates. It defaults to false. Raise roughness for broader highlights and bump for stronger apparent relief.
-* **environment** — Provide {sun,sky,haze,ambient,exposure} with two #RRGGBB colors, haze 0 to 0.2, ambient 0 to 10 and exposure 0.1 to 4.
+* `surfaces` gives an existing material a finish. Set `kind`, `scale`, `roughness`, `metalness` and `bump`. Add `physical` for reflection, cloth sheen or glass transmission. Add `layer` to vary colour, roughness, metalness and apparent relief across one surface.
+* `environment` sets the base sun, sky, haze, ambient light and exposure. Save a sky preset, light direction and effects in `lighting`. Place aimed spotlights and rectangular lights in `fixtures`. Keep `lights` for point lights, using an empty array when there are none.
+
+These additions are optional. See the [field reference](MATERIALS.md) for units, limits and defaults. Use Classic or Cinematic to check the finishes in a compatible player. The local preview draws wireframes only.
 
 ## Choose a visual style
 
@@ -100,7 +102,7 @@ To try a 1990s arcade look, add `"style":{"preset":"retro-90s","version":1,"pale
 
 The [style guide](STYLE.md#one-world-two-looks) covers seven presets and five palettes, giving you 35 combinations. [Compare Anime and Anime Vivid](https://worldneverends.com/guide?example=film#stylesheets) with the same palette. The [catalogue](engine/styles.js) gives the palette swatches. Use the kit preview for layout and inspect the finished style in a compatible player.
 
-Use [variants](STYLE.md#change-the-world-with-a-variant) to give one world up to three alternative states, such as a restored theatre with a dry floor. Each can change mesh programs, materials and the walking route independently of the visual preset. The kit validates every alternative in the same manifest.
+Use [variants](STYLE.md#change-the-world-with-a-variant) to give one world up to three alternative states, such as a restored theatre with a dry floor. Each can change mesh programs, materials, finishes, lighting and the walking route independently of the visual preset. The kit validates every alternative in the same manifest.
 
 ## Program a mesh
 

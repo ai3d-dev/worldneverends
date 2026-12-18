@@ -84,7 +84,15 @@ For a theatre with a raised stage and galleries, try the optional `playhouse` sh
 {"style":{"preset":"cinematic","version":1,"palette":"original","treatment":"playhouse","framing":[42,0]}}
 ```
 
-These five keys are the complete version 1 vocabulary. Keep custom colour values in `materials`. The style object does not accept extra settings, code, shaders, texture files or URLs. Omit the whole object for an older recipe. Validation never adds defaults to saved data.
+For a fixed Cinematic shot, add `"focus":[4,0.35]` inside `style`. The pair sets the focus distance in metres (0.1–500) and the blur strength (0–1). The focus distance stays fixed as you walk. Leave it out for worlds designed around walking and remove it before changing to any other preset.
+
+These six keys are the complete version 1 vocabulary for `style`. Keep base colours in `materials`. The style object does not accept extra settings, code, shaders, texture files or URLs. Omit the whole object for an older recipe. Validation never adds defaults to saved data.
+
+## Combine a style with authored materials and lighting
+
+Use `surfaces` for details tied to one material, such as a coat of varnish or a vein in stone. Use `lighting` for the sky and directional light, and `fixtures` for lights aimed at a particular part of the scene. These are separate top-level fields. [Follow the worked example](MATERIALS.md#light-the-gates-at-dusk) or [open the materials demo](https://worldneverends.com/guide#materials).
+
+Start with Classic or Cinematic and the Original palette to see the full finish. Other palettes can also recolour a procedural layer and local lights. Stylised presets simplify the shading and approximate rectangular lights with broad spotlights. Check whether the shape still reads when the fine surface detail disappears.
 
 ## Try every suggested pairing
 
@@ -118,8 +126,8 @@ For an exact revision use `?rev=<full-commit-id>&variant=restored&style=retro-90
 
 Add an optional `variants` map to `world.json` with up to three IDs. Use the material naming rules. Each entry needs a plain-text `label` of 1 to 60 characters. For a simple example, add `"variants":{"restored":{"label":"Restored","materials":{"stone":"#dab984"}}}` to the Sun Dial example to recolour its stone.
 
-* `programs`, `slots` and `materials` replace individual entries by existing key. To replace a surface, keep its program name and write a new mesh using the same local coordinates. Keep the original object placements.
-* `floors`, `walls` and `style` each replace the whole field. Supply all walkable areas and barriers you want to keep. Include the full style selection when replacing it.
+* `programs`, `slots`, `materials` and `surfaces` replace individual entries by existing key. Supply the entire entry. Replacing a stone finish drops any `physical` or `layer` settings you leave out of the new entry. Other finishes stay intact.
+* `floors`, `walls`, `style`, `lighting` and `fixtures` each replace the whole field. Supply all walkable areas, barriers and fixtures you want to keep in the fields you replace. For a daylight version, use `"lighting":{"preset":"day"}` and `"fixtures":[]` to remove the aimed lights. The original point lights and base environment still apply.
 * Omitted fields inherit the base. No other overrides or nested variants are allowed. All versions share the same title, coordinate, authorship, Pipe sources, hashes and review.
 
 The [selector](engine/variants.js) exports `variation(recipe,id)`. It returns a selected recipe without the variants map or display label, or the original recipe for an absent or unknown ID. The complete package must fit 5 MiB. The default world and every expanded version must each meet all recipe limits, including 128 KiB of mesh code. Validate the complete manifest. During review, `node reinflate.mjs <commit> <x,y>` rebuilds all variants and reports their geometry under `variants`.
@@ -129,4 +137,4 @@ The [selector](engine/variants.js) exports `variation(recipe,id)`. It returns a 
 1. Save your chosen fragment in the local manifest. Run `npm run validate -- 42,-17` with your own coordinate. The wireframe preview checks layout only.
 2. In a compatible player, compare the same two named views before and after the change. Look at one distant silhouette and one close surface. Try a narrow display and check that the focal point remains visible.
 3. Walk the route from spawn. Check steps, edges, exits and landmarks in shadow. Review the miniature at its intended size.
-4. Record the coordinate, base revision, exact recipe digest, style version, preset, palette, optional treatment and framing, view names and route result. Follow the [review procedure](REVIEW.md) for the exact revision.
+4. Record the coordinate, base revision, exact recipe digest, style version, preset, palette, optional treatment, framing and focus, view names and route result. Follow the [review procedure](REVIEW.md) for the exact revision.

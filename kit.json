@@ -19,7 +19,7 @@
   "engine": "sculta@0.4.7",
   "upstream": "72f85d57e766fcaab7cf7d23e638c77cd653566a",
   "wasmSha256": "480b64e43733e04c195a6591792a0e42acb9086bc082c122cec5c95818f7b7f9",
-  "validatorSha256": "238ba28cb0b7d4a0b647321f2b7521f3aea4262c976f1247542ed17f4f7e5685",
+  "validatorSha256": "6a2a28ae81d2daf23710455bba3c263aea6b38e43e0f1c7da33a2c0757df944d",
   "policySha256": "1f90be9dfc465f4043197783c040212277f57f1955e96bfd7b739ffdeb09aa58",
   "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4",
   "optionalFiles": [
@@ -47,7 +47,7 @@
       "anime-vivid": "original"
     }
   },
-  "variantsSha256": "cee3b6bd77a8150b1e426f11c14ab7e8b9841a1ce2b3b80033b8c8efe94e6ee0",
+  "variantsSha256": "c8e3d37bb136a9c92aaf772661ae2c0641618daa619ef35662e2235e80848aa0",
   "variants": {
     "maxNames": 3,
     "selector": "engine/variants.js",

@@ -25,6 +25,42 @@ const surface = record({
   scale:num(.005,5000),roughness:num(0,1),metalness:num(0,1),bump:num(0,1)
 })
 surface.properties.uv = {type:'boolean'}
+const unit = num(0,1)
+surface.properties.physical = {
+  ...record({
+    clearcoat:unit, clearcoatRoughness:unit, ior:num(1,2.5),
+    specularIntensity:unit, specularColor:color,
+    sheen:unit, sheenColor:color, sheenRoughness:unit,
+    transmission:unit, thickness:num(0,10),
+    attenuationColor:color, attenuationDistance:num(.01,100)
+  }), required:[], minProperties:1
+}
+surface.properties.layer = record({
+  mask:{enum:['noise','veins','strata','speckle']}, color,
+  scale:num(.005,5000), coverage:unit, softness:num(.001,1),
+  roughness:unit, metalness:unit, relief:num(-1,1)
+})
+// Water has its own reflection pass that replaces the surface shader.
+surface.if = {properties:{kind:exact('water')}}
+surface.then = {properties:{layer:false,physical:false}}
+const boundedInt = (min,max)=>({...num(min,max),type:'integer'})
+const percent = (max=100)=>boundedInt(0,max)
+const lighting = {
+  ...record({
+    preset:{enum:['world','day','golden','dusk','night','cloud']},
+    // Avoid floating-point multipleOf errors for tenths such as 0.3.
+    ev:{type:'number',enum:Array.from({length:61},(_,i)=>(i-30)/10)},
+    azimuth:boundedInt(0,360), elevation:boundedInt(1,89),
+    key:percent(220), fill:percent(220), shadow:percent(), softness:percent(250),
+    tint:color, zenith:color, horizon:color, clouds:percent(), stars:percent(),
+    haze:percent(), bloom:percent(250), contact:percent(180), rays:percent()
+  }), required:['preset']
+}
+const fixture = {position:tuple(n,n,n),target:tuple(n,n,n),color,intensity:num(0,10000)}
+const fixtures = list(choice(
+  record({type:exact('spot'),...fixture,distance:num(0,500),angle:num(1,89),penumbra:unit}),
+  record({type:exact('area'),...fixture,width:num(.01,100),height:num(.01,100)})
+),4)
 const environment = record({
   sun:color,sky:color,haze:num(0,.2),ambient:num(0,10),exposure:num(.1,4)
 })
@@ -33,9 +69,11 @@ const style = record({
 })
 style.properties.treatment = exact('playhouse')
 style.properties.framing = tuple(num(30,100),num(-.5,.5))
+style.properties.focus = tuple(num(.1,500),unit)
 // JSON Schema consumers and the local semantic check share this restriction.
 const treatmentPreset = exact('cinematic')
-style.dependentSchemas = {treatment:{properties:{preset:treatmentPreset}}}
+const cinematicOnly = {properties:{preset:treatmentPreset}}
+style.dependentSchemas = {treatment:cinematicOnly,focus:cinematicOnly}
 const files = (forms,scene) => ({
   ...record({'forms.pipe':forms,'scene.pipe':scene}), required:['forms.pipe']
 })
@@ -55,7 +93,7 @@ const fields = {
   materials:dict(choice(color,tuple(color,num(0,100)),tuple(color,num(0,100),num(0,1))),150),
   slots:{...dict(list(id,16,1),16),propertyNames:meshName,minProperties:0},
   programs:{...dict({type:'string',maxLength:131072},16),propertyNames:meshName,minProperties:0},
-  surfaces:{...dict(surface,150),minProperties:0},environment,style,
+  surfaces:{...dict(surface,150),minProperties:0},environment,lighting,fixtures,style,
   objects:list(choice(tuple(...shape),tuple(...shape,n,n,n)),24000,1),
   lights:list(tuple(n,n,n,color,num(0,1e5),num(0)),30),
   animation:list(tuple({...integer,minimum:0},{enum:['spin','bob']},n,n),24000),
@@ -65,12 +103,12 @@ const fields = {
   views:dict(pose,64),mini:tuple(n,n,n,positive,n,n)
 }
 const variant = record({label:text(60)})
-for(const key of ['programs','slots','materials','floors','walls','style']){
+for(const key of ['programs','slots','materials','surfaces','floors','walls','style','lighting','fixtures']){
   variant.properties[key]=fields[key]
 }
 fields.variants = {...dict(variant,3),minProperties:0}
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['citation','animation','programs','slots','surfaces','environment','style','variants'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','animation','programs','slots','surfaces','environment','lighting','fixtures','style','variants'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -133,6 +171,8 @@ export async function validate(recipe,{reviewed=new Set()}={}){
   if(error) throw Error('Invalid '+error)
   if(recipe.style?.treatment && recipe.style.preset!==treatmentPreset.const)
     throw Error('Invalid recipe.style.treatment. Playhouse requires the cinematic preset.')
+  if(recipe.style?.focus && recipe.style.preset!==treatmentPreset.const)
+    throw Error('Invalid recipe.style.focus. Focus requires the cinematic preset.')
   coordinate(recipe.coord)
   if(recipe.parent) coordinate(recipe.parent.coord)
   const source=recipe.sources[recipe.entry]
@@ -156,8 +196,17 @@ export async function validate(recipe,{reviewed=new Set()}={}){
     if(!Object.hasOwn(recipe.programs??{},name)) throw Error('Material slots require a mesh program')
     if(slots.some(id=>!Object.hasOwn(recipe.materials,id))) throw Error('Unknown material in slots')
   }
-  for(const name of Object.keys(recipe.surfaces??{})){
+  let glass=0
+  for(const [name,surface] of Object.entries(recipe.surfaces??{})){
     if(!Object.hasOwn(recipe.materials,name)) throw Error('Unknown material in surfaces')
+    if(surface.kind==='water'&&(surface.physical||surface.layer))
+      throw Error('Water uses a dedicated surface. Remove physical and layer from '+name)
+    if(surface.physical?.transmission>0&&++glass>8)
+      throw Error('Use at most eight transmissive surfaces')
+  }
+  for(const [i,{position,target}] of (recipe.fixtures??[]).entries()){
+    if(Math.hypot(...position.map((x,j)=>x-target[j]))<.001)
+      throw Error('Aim recipe.fixtures['+i+'] at least 1 mm away from its position')
   }
   recipe.objects.forEach(([shape,material],i)=>{
     if(!names.has(shape)||!Object.hasOwn(recipe.materials,material))
