@@ -33,6 +33,34 @@ const globeRevisions = [
     nextTree:'d8d946165101fbf3d8e7ba1d8d5c1c5a910f5c6a'
   }
 ]
+// Owner-approved model corrections for the exact published recipe trees.
+const citationRevisions = {
+  '1,2':{
+    head:'f11ff9a5b7bbab881987cfdded5600b8aba5bcbb',
+    priorTree:'6e53726139e87f8f9a191fa7566b5e718532c2dd',
+    nextTree:'3605ab3828e3b9dc61e9438bea1291836896f833'
+  },
+  '1,3':{
+    head:'f90a7e7390f1f7fdd30030d828275da5aa8159e3',
+    priorTree:'aa4efda119a7d5b08c3c29dd2f6b213feb07000b',
+    nextTree:'aa2a737d4f372cc609e5644f67da38951a53e0c3'
+  },
+  '12,25':{
+    head:'0b92a58d9ae185e6f474f5dd2285b543dc150051',
+    priorTree:'aa73c5b20d00b24c6c4bb93e0b618230edc33d01',
+    nextTree:'17573ef7a2f5a054fe61e9d4017cb842cd79eb6a'
+  },
+  '-1,-1':{
+    head:'dcd1f07fce10fb646493829b090b0c1e0336c08c',
+    priorTree:'4b3d82f41fb777c2b9ff1f27d47d130974e9b0bc',
+    nextTree:'3c9811af18bad6df0fda7e7c377e62825d674222'
+  },
+  '-2,0':{
+    head:'cba71ca6864c4a2e7ceef42e3a658a53cc29a2ac',
+    priorTree:'1252ee33ab92a925db36c5ce9276debec8cf1b2c',
+    nextTree:'b5dc269a8f09080f1b4c6e6ce7f4fdbcb7920188'
+  }
+}
 function ownerRevisionApproved(coord,base,head,merge){
   const sutroRevision={
     head:'a487195209f345fcef8967d05172e2baab3cc185',
@@ -46,8 +74,8 @@ function ownerRevisionApproved(coord,base,head,merge){
   }
   const approved=coord==='1,0'?globeRevisions.find(item=>item.head===head):
     coord==='0,1'&&head===sutroRevision.head?sutroRevision:
-    coord==='-1,1'&&head===lincolnRevision.head?lincolnRevision:null
-  if(!approved) return false
+    coord==='-1,1'&&head===lincolnRevision.head?lincolnRevision:citationRevisions[coord]
+  if(!approved||approved.head!==head) return false
   const treeAt=commit=>git('rev-parse',commit+':'+worldPath(coord)).toString().trim()
   return treeAt(base)===approved.priorTree&&treeAt(merge)===approved.nextTree
 }
