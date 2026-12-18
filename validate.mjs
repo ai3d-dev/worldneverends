@@ -61,6 +61,30 @@ const fixtures = list(choice(
   record({type:exact('spot'),...fixture,distance:num(0,500),angle:num(1,89),penumbra:unit}),
   record({type:exact('area'),...fixture,width:num(.01,100),height:num(.01,100)})
 ),4)
+const joints = [
+  'Hips','Spine','Spine1','Spine2','Neck','Head',
+  ...['Left','Right'].flatMap(side=>
+    ['Shoulder','Arm','ForeArm','Hand','UpLeg','Leg','Foot','ToeBase'].map(name=>side+name))
+]
+const character = {
+  ...record({
+    id,rig:exact('humanoid-v1'),position:tuple(n,n,n),yaw:n,
+    height:num(.35,5),build:num(.75,1.3),legs:num(.85,1.15),
+    motion:{enum:['idle','walk','run','jump','sit','wave']},speed:num(0,3),phase:num(0,60),
+    player:{type:'boolean'},body:{type:'boolean',default:true},
+    colors:{...record({skin:color,hair:color,top:color,pants:color,shoes:color,accent:color}),required:[]},
+    hair:{enum:['crop','bob','bun','bald']},outfit:{enum:['jacket','tunic','tee']},
+    accessories:{...list({enum:['glasses','cap','scarf','backpack']},4),uniqueItems:true},
+    attachments:list(tuple({...integer,minimum:0},{enum:joints}),128)
+  }),
+  required:['id','rig','position'],
+  if:{required:['body'],properties:{body:exact(false)}},
+  then:{required:['attachments'],properties:{attachments:{minItems:1}}}
+}
+const characters = {
+  ...list(character,24),
+  contains:{required:['player'],properties:{player:exact(true)}},minContains:0,maxContains:1
+}
 const environment = record({
   sun:color,sky:color,haze:num(0,.2),ambient:num(0,10),exposure:num(.1,4)
 })
@@ -99,6 +123,7 @@ const fields = {
   objects:list(choice(tuple(...shape),tuple(...shape,n,n,n)),24000,1),
   lights:list(tuple(n,n,n,color,num(0,1e5),num(0)),30),
   animation:list(tuple({...integer,minimum:0},{enum:['spin','bob']},n,n),24000),
+  characters,
   navigation:{enum:['walk','fly']},spawn:pose,
   floors:list(choice(tuple(n,n,positive,positive,n),tuple(n,n,positive,positive,n,n)),24000),
   walls:list(choice(tuple(n,n,positive,positive,n,n),tuple(n,n,positive,positive,n,n,n)),24000),
@@ -110,7 +135,7 @@ for(const key of ['programs','slots','materials','surfaces','floors','walls','st
 }
 fields.variants = {...dict(variant,3),minProperties:0}
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['citation','animation','programs','slots','surfaces','environment','lighting','fixtures','style','variants'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','animation','characters','programs','slots','surfaces','environment','lighting','fixtures','style','variants'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -167,6 +192,29 @@ async function validateScene(recipe,reviewed) {
   if(external.test(scene)||/\b(?:include|import|require)\s|\b(?:base64|data\s*:)|\b[a-z][a-z0-9+.\-]*:|[\x00-\x08\x0b\x0c\x0e-\x1f]/i.test(scene))
     throw Error('External or embedded data is forbidden')
 }
+// Each placement has one transform owner. An attached object's transform is
+// local to its joint, so it cannot also be animated as a world-space object.
+function validateCharacters({characters,objects,animation}){
+  if(!characters?.length) return
+  const ids=new Set(), attached=new Set(), animated=new Set(animation?.map(([i])=>i))
+  let players=0
+  for(const [index,c] of characters.entries()){
+    const path='recipe.characters['+index+']'
+    if(ids.has(c.id)) throw Error('Duplicate character id at '+path+'.id')
+    ids.add(c.id)
+    if(c.player&&++players>1) throw Error('Only one player allowed in recipe.characters')
+    if(c.accessories&&new Set(c.accessories).size!==c.accessories.length)
+      throw Error('Duplicate item in '+path+'.accessories')
+    if(c.body===false&&!c.attachments?.length)
+      throw Error(path+'.attachments must contain at least one object when body is false')
+    for(const [i] of c.attachments??[]){
+      if(i>=objects.length) throw Error('Unknown object '+i+' in '+path+'.attachments')
+      if(attached.has(i)) throw Error('Object '+i+' already attached in recipe.characters')
+      if(animated.has(i)) throw Error('Remove animation for object '+i+' in '+path+'.attachments')
+      attached.add(i)
+    }
+  }
+}
 export async function validate(recipe,{reviewed=new Set()}={}){
   if(encode(JSON.stringify(recipe)).length>5242880) throw Error('Package exceeds 5 MiB')
   const error=issue(schema,recipe,'recipe')
@@ -215,6 +263,7 @@ export async function validate(recipe,{reviewed=new Set()}={}){
       throw Error('Unknown shape or material at objects['+i+']')
   })
   if(recipe.animation?.some(([i])=>i>=recipe.objects.length)) throw Error('Unknown animated object')
+  validateCharacters(recipe)
   if(recipe.walls.some(w=>w[4]>=w[5])) throw Error('Inverted wall')
   // variation removes the catalogue. Each expanded recipe receives the
   // same size, source, geometry and trust checks as the default version.
