@@ -8,7 +8,15 @@ We’re exploring **AI-generated, reusable stylesheets for procedurally reconstr
 
 The [style explorer](https://worldneverends.com/guide#stylesheets) offers seven built-in presets and five palettes. All 35 combinations keep the geometry and walking route intact within a world state. Switch among five views or choose Wireframe to inspect the mesh. Choose Restored to see how a [variant](#change-the-world-with-a-variant) changes the courtyard itself.
 
-Try the same preset in two different worlds with [Retro 90s at the Globe](https://worldneverends.com/go/1,0?style=retro-90s) and [Retro 90s at the Tide Theatre](https://worldneverends.com/go/0,0?style=retro-90s).
+## Choose an Atlas style
+
+Open the [Atlas in Anime Vivid](https://worldneverends.com/?style=anime-vivid) or choose **Try on Atlas** in the style explorer. The map, search thumbnails and published worlds you enter all use that look. You can share the link without changing anyone’s saved preference.
+
+1. Select the palette icon in the Atlas header to open **Atlas style**.
+2. Choose **Anime Vivid** for Style and **Original** for Palette. Original keeps each world’s material colours.
+3. Choose **Apply to Atlas** to remember the pair in this browser. No sign-in is required.
+
+To clear the preference, choose **As authored** and **Apply to Atlas**. Each world then uses its own look. Your preference leaves published recipes and private drafts unchanged. **Compare looks** inside a world affects only that visit.
 
 ## Save a style in a recipe
 
@@ -48,10 +56,11 @@ The [catalogue](engine/styles.js) exports `presets` and `palettes` keyed by ID. 
 
 ## Preview a style by URL
 
-In the player, append `?style=retro-90s` to a world address. This selects the preset's suggested palette, even if the saved recipe uses another one. Add `&palette=original` to try another combination. These choices apply to the current visit only.
+Append `?style=retro-90s` to an Atlas or world address to preview the preset with its suggested palette. Add `&palette=original` to try another combination. A valid style or palette in a published world link takes precedence over your browser preference. Use `?style=authored` to see the creator’s look for one visit.
 
-| Player URL | Preview |
+| URL | Preview |
 | --- | --- |
+| [`/?style=retro-90s&palette=original`](https://worldneverends.com/?style=retro-90s&palette=original) | Atlas in Retro 90s with each world’s original colours |
 | `/go/0,0?style=retro-90s` | Latest revision with Arcade colours |
 | `/go/0,0?style=retro-90s&palette=original` | Same preset with authored colours |
 | `/go/1,0?style=anime` | Sunken Globe in Anime with authored colours |
@@ -59,7 +68,7 @@ In the player, append `?style=retro-90s` to a world address. This selects the pr
 | `/go/1,0?variant=restored&style=anime&palette=watercolour` | Restored Globe in Anime with the Watercolour palette |
 | `/go/0,0?rev=<full-commit-id>&style=storybook` | A specific revision with the Storybook preset |
 
-For a direct comparison, start with the exact version link and append `&style=` followed by a preset ID. Remove `style` and `palette` from the URL to return to the saved look. To keep a choice in a recipe, save both IDs in `world.json`.
+For a direct comparison, start with the exact version link and append `&style=` followed by a preset ID. Remove `style` and `palette` to return to your browser preference or, if none is set, the creator’s look. To keep a choice in a recipe, save both IDs in `world.json`.
 
 ## Frame a view
 
@@ -101,7 +110,7 @@ Use a variant when the scene itself changes. In a flooded theatre, a `restored` 
 
 | Query | Result for a world with a restored variant |
 | --- | --- |
-| `?variant=restored` | Restored geometry with its saved appearance |
+| `?variant=restored&style=authored` | Restored geometry with its saved appearance |
 | `?style=retro-90s` | Default geometry with the arcade look |
 | `?variant=restored&style=retro-90s` | Restored geometry with the arcade look |
 

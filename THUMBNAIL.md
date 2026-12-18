@@ -2,6 +2,8 @@
 
 The Atlas displays a transparent square WebP for each published world revision. Use [atlas-thumb.json](atlas-thumb.json) as the shared export settings. Keep it at the kit root. Only the world’s own camera and scene data belong in its manifest.
 
+Compare the [Atlas as authored](https://worldneverends.com/?style=authored) with [Anime Vivid](https://worldneverends.com/?style=anime-vivid). For a visitor’s [Atlas style](STYLE.md#choose-an-atlas-style), render the same scene with the selected preset and palette. Keep the `mini` camera, seed and capture time fixed. Check the map and search thumbnails, then enter the world to confirm the same look carries through. The approved miniature and recipe stay unchanged.
+
 ## The Sunken Globe at Atlas scale
 
 <table>

@@ -2,7 +2,7 @@
 
 Build a place from a small text recipe. Start with [Sun Dial](examples/worlds/1/-1/world.json), a walkway through five gates. Its address is an example only. No space is reserved by the kit.
 
-We’re exploring **AI-generated, reusable stylesheets for procedurally reconstructed web worlds**. The goal is to describe a look once and apply it across the Atlas. [Compare built-in styles on the Sunken Globe](https://worldneverends.com/guide#stylesheets) by dragging the divider across the stage.
+We’re exploring **AI-generated, reusable stylesheets for procedurally reconstructed web worlds**. [Try the entire Atlas in Anime Vivid](https://worldneverends.com/?style=anime-vivid). Compare the two theatres on the map, then enter either one to see the same style at eye level. You can [save a look in your browser](STYLE.md#choose-an-atlas-style) or [compare built-in styles on the Sunken Globe](https://worldneverends.com/guide#stylesheets).
 
 **Submission is closed pending approval of contribution and reuse terms, runtime isolation and release checks.** Work locally. Keep private ideas, identities and draft history out of public branches, issues, CI and pull requests.
 
