@@ -29,6 +29,18 @@ Use a two-parent merge commit at that exact head, with no base change. The main 
 
 If a job fails, rerun after resolving the cause. For manual recovery, fetch main and delivery into an isolated trusted checkout, repeat verification against the actual merge and run `node publish.mjs publish "$ACCEPTED_SHA"`. Retry in first-parent order. Concurrent writes cannot overwrite each other. Already published heads are idempotent. Older revisions stay in each site's records. A hidden site reserves the coordinate and exposes no records to the player. Removing public access does not erase Git history.
 
+## Refresh one published miniature
+
+Only a trusted maintainer with write access to the protected delivery branch may run this command. Use it for a newly rendered orthographic WebP of the same visible site head. Rebuild the exact merged revision with `node reinflate.mjs "$REV" "$COORD"`. Inspect the new render at full size and on the Atlas. As the authorized maintainer, verify the revision, the canonical recipe digest and both WebP digests before approving the refresh. The CLI checks these values against the original approval, delivery history and image bytes. It cannot establish permission or judge the rendering. Changes to the recipe itself still require the full content review above.
+
+Use the full merge ID and lowercase SHA-256 values from the review. The final argument points to the approved WebP of at most 4 MiB. The command publishes immediately.
+
+```sh
+node publish.mjs refresh "$REV" "$APPROVED_RECIPE_SHA256" "$PREVIOUS_WEBP_SHA256" "$APPROVED_WEBP_SHA256" "$WEBP_PATH"
+```
+
+A single fast-forward adds the image by digest and a receipt at `approved/miniatures/<rev>/<new-digest>.json`. Only the selected record's miniature digest and the generation change in the index. The original approval, previous WebPs, recipe, address, ownership and publication cursor stay intact. Each replacement needs a fresh image digest for this revision. Retrying the exact command while that image is current is safe. A stale approval or concurrent update fails closed. Check the latest index and served WebP after publication.
+
 ## Storage and distribution
 
 Git history on main contains the reconstructible packages. The delivery branch holds review receipts, derived WebP images and a metadata-only index. Never place compiled geometry, player code, credentials or draft records in delivery. No R2 account is needed for recovery. A local reconstruction installs the upstream [Sculta v0.4.7](https://github.com/wrong-nebula/sculta/tree/72f85d57e766fcaab7cf7d23e638c77cd653566a) package, which declares GPL-3.0-or-later. Its WASM digest is verified before reconstruction. This kit does not redistribute that binary or grant additional reuse rights.

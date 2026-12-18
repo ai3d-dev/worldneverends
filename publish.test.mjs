@@ -18,6 +18,13 @@ const webp=Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA
 const miniatureDigest=createHash('sha256').update(webp).digest('hex')
 const imageKey='miniatures/'+miniatureDigest+'.webp'
 const indexKey='published/index.json'
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
+function alternate(tag){
+  // A private four-byte RIFF chunk makes a distinct local fixture.
+  const bytes=Buffer.concat([webp,Buffer.from('TEST'),Buffer.from([4,0,0,0]),Buffer.from(tag)])
+  bytes.writeUInt32LE(bytes.length-8,4)
+  return bytes
+}
 
 // Run the actual CLI in an isolated checkout. Git has no inherited credentials,
 // external transports, user hooks, URL rewrites or refs from the source checkout.
@@ -40,10 +47,10 @@ function fixture(t,initial=manifest) {
   git('remote','add','origin',remote)
   const base=git('rev-parse','HEAD')
   const folder=join(repo,'worlds','1','-1')
-  mkdirSync(folder,{recursive:true})
-  writeFileSync(join(folder,'forms.pipe'),forms)
-  function tree(bytes) {
-    writeFileSync(join(folder,'world.json'),bytes)
+  function tree(bytes,dir=folder) {
+    mkdirSync(dir,{recursive:true})
+    writeFileSync(join(dir,'forms.pipe'),forms)
+    writeFileSync(join(dir,'world.json'),bytes)
     git('add','worlds')
     return git('write-tree')
   }
@@ -58,7 +65,12 @@ function fixture(t,initial=manifest) {
   const release=(...args)=>run(process.execPath,cli,...args).toString().trim()
   const review=(rev=merge,hash=expected)=>release('review',rev,hash,image)
   const publish=(rev=merge)=>release('publish',rev)
-  return {git,bare,base,head,merge,tree,original,commit,accept,delivery,read,review,publish}
+  const refresh=(bytes,previous=miniatureDigest,next=sha(bytes),hash=expected)=>{
+    const path=join(dir,'updated.webp')
+    writeFileSync(path,bytes)
+    return release('refresh',merge,hash,previous,next,path)
+  }
+  return {git,bare,base,head,merge,tree,original,commit,accept,delivery,read,review,publish,refresh,repo}
 }
 
 test('review stages the exact receipt and image, then publication advances a metadata-only index once',t=>{
@@ -85,7 +97,6 @@ test('review stages the exact receipt and image, then publication advances a met
   const index=JSON.parse(f.read(indexKey))
   const {coord,title,description,credit,parent,editPolicy,rights}=recipe
   const record={rev:f.merge,title,description,credit,parent,editPolicy,rights,digest:expected,miniatureDigest}
-  const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
   record.blobs={manifest:sha(manifest),forms:sha(forms)}
   assert.deepEqual(index,{version:2,generation:1,accepted:f.merge,
     sites:[{coord,head:f.merge,hidden:false,records:[record]}]})
@@ -98,6 +109,69 @@ test('review stages the exact receipt and image, then publication advances a met
   const second=f.commit(tree,f.merge,f.commit(tree,f.merge))
   assert.throws(()=>f.review(second),/Owner-only change/)
   assert.equal(f.delivery(),published)
+})
+
+test('reviewed miniature refresh is atomic, independently pinned and retryable',t=>{
+  const f=fixture(t),first=alternate('0001'),second=alternate('0002')
+  const next=sha(first),later=sha(second)
+  f.review()
+  f.accept(f.merge)
+  assert.throws(()=>f.refresh(first),/visible site head/)
+  const published=f.publish()
+  const ownerKey='approved/'+f.head+'.json'
+  const owner=f.read(ownerKey),index=JSON.parse(f.read(indexKey))
+  assert.throws(()=>f.refresh(first,miniatureDigest,next,'0'.repeat(64)),/Reviewed digest mismatch/)
+  assert.throws(()=>f.refresh(first,miniatureDigest,later),/Approved miniature mismatch/)
+  assert.throws(()=>f.refresh(first,later),/Stale miniature/)
+  assert.throws(()=>f.refresh(Buffer.from('invalid')))
+  assert.throws(()=>f.refresh(webp),/new miniature/)
+  assert.equal(f.delivery(),published)
+  const updated=f.refresh(first)
+  assert.equal(f.bare('rev-parse',updated+'^'),published)
+  const receipt='approved/miniatures/'+f.merge+'/'+next+'.json'
+  const key='miniatures/'+next+'.webp'
+  assert.deepEqual(f.bare('diff','--name-only',published,updated).split('\n'),[receipt,key,indexKey])
+  assert.deepEqual(JSON.parse(f.read(receipt)),{
+    coord:recipe.coord,rev:f.merge,digest:expected,previous:miniatureDigest,miniatureDigest:next
+  })
+  assert.deepEqual(f.read(key),first)
+  index.generation++
+  index.sites[0].records[0].miniatureDigest=next
+  assert.deepEqual(JSON.parse(f.read(indexKey)),index)
+  assert.equal(f.refresh(first),updated)
+  assert.equal(f.publish(),updated)
+  assert.throws(()=>f.refresh(first,later),/Refresh criteria changed/)
+  assert.throws(()=>f.refresh(second),/Stale miniature/)
+  const latest=f.refresh(second,next)
+  assert.equal(f.publish(),latest)
+  assert.equal(f.refresh(second,next),latest)
+  assert.throws(()=>f.refresh(first),/Superseded miniature/)
+  assert.deepEqual(f.read(imageKey),webp)
+  assert.deepEqual(f.read(key),first)
+  assert.deepEqual(f.read(ownerKey),owner)
+  assert.equal(f.delivery(),latest)
+})
+
+test('refresh an earlier site head without moving the global publication cursor',async t=>{
+  const f=fixture(t)
+  f.review()
+  f.accept(f.merge)
+  f.publish()
+  const second=Buffer.from(JSON.stringify({...JSON.parse(manifest),coord:'2,-1'}))
+  const tree=f.tree(second,join(f.repo,'worlds','2','-1'))
+  const rev=f.commit(tree,f.merge,f.commit(tree,f.merge))
+  f.review(rev,digest(await unpack('2,-1',second,forms)))
+  f.accept(rev)
+  f.publish(rev)
+  const before=JSON.parse(f.read(indexKey))
+  const bytes=alternate('test')
+  const latest=f.refresh(bytes)
+  before.generation++
+  before.sites[0].records[0].miniatureDigest=sha(bytes)
+  assert.equal(before.accepted,rev)
+  assert.deepEqual(JSON.parse(f.read(indexKey)),before)
+  assert.equal(f.publish(),latest)
+  assert.equal(f.publish(rev),latest)
 })
 
 test('a merged candidate without a receipt cannot publish',t=>{
@@ -148,6 +222,8 @@ test('open-policy fixture keeps both exact revisions after a whitespace-only upd
   assert.equal(site.records[1].miniatureDigest,miniatureDigest)
   assert.notEqual(site.records[1].blobs.manifest,prior.blobs.manifest)
   assert.equal(f.publish(next),latest)
+  const bytes=alternate('next')
+  assert.throws(()=>f.refresh(bytes,miniatureDigest,sha(bytes),approved),/visible site head/)
   assert.throws(()=>f.publish(f.merge),/Stale publication/)
   assert.equal(f.delivery(),latest)
 })

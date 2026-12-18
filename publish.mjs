@@ -20,6 +20,8 @@ const ref='refs/heads/delivery'
 const id=s=>{assert.match(s,/^[a-f0-9]{40}$/);return s}
 const indexKey='published/index.json'
 const miniKey=hash=>'miniatures/'+hash+'.webp'
+const refreshKey=(rev,hash)=>'approved/miniatures/'+rev+'/'+hash+'.json'
+const sha256=/^[a-f0-9]{64}$/
 function read(at,key) {
   return at&&text('ls-tree',at,'--',key)?git('cat-file','blob',at+':'+key):null
 }
@@ -50,8 +52,60 @@ function project({rev,digest,miniatureDigest,title,description,credit,parent,edi
   return {rev,digest,miniatureDigest,title,description,credit,parent:parent&&{coord:parent.coord,rev:parent.rev},editPolicy,rights,
     ...(blobs?{blobs:{manifest:blobs.manifest,forms:blobs.forms,...(blobs.scene?{scene:blobs.scene}:{})}}:{})}
 }
-export async function release(mode,rev,expected,image) {
-  assert(['review','publish'].includes(mode))
+// The original approval stays immutable. Follow the derived image receipts
+// back to its exact WebP before accepting a retry or another refresh.
+function verifyRefreshes(old,coord,record,current) {
+  const {rev,digest}=record
+  assert.deepEqual(current,{...record,miniatureDigest:current.miniatureDigest},'Published source changed')
+  const seen=new Set()
+  let image=current.miniatureDigest
+  while(image!==record.miniatureDigest){
+    assert.match(image,sha256)
+    assert(!seen.has(image),'Circular miniature history')
+    seen.add(image)
+    const data=read(old,refreshKey(rev,image))
+    assert(data,'Missing miniature receipt')
+    const receipt=JSON.parse(data),{previous}=receipt
+    assert.match(previous,sha256)
+    assert.deepEqual(receipt,{coord,rev,digest,previous,miniatureDigest:image})
+    assert.equal(webp(read(old,miniKey(image))),image)
+    image=previous
+  }
+}
+
+function refresh(old,index,coord,record,current,args) {
+  const {rev,digest}=record
+  const [expected,previous,miniatureDigest,path]=args
+  assert.equal(args.length,4,'Supply approved recipe, previous WebP, new WebP digests and file')
+  assert.equal(expected,digest,'Reviewed digest mismatch')
+  assert.match(previous,sha256)
+  assert.match(miniatureDigest,sha256)
+  assert(previous!==miniatureDigest&&record.miniatureDigest!==miniatureDigest,'Supply a new miniature')
+  const bytes=readFileSync(path)
+  assert.equal(webp(bytes),miniatureDigest,'Approved miniature mismatch')
+  const key=refreshKey(rev,miniatureDigest)
+  const decision={coord,rev,digest,previous,miniatureDigest}
+  const prior=read(old,key)
+  if(prior){
+    assert.equal(current.miniatureDigest,miniatureDigest,'Superseded miniature')
+    assert.deepEqual(JSON.parse(prior),decision,'Refresh criteria changed')
+    return old
+  }
+  assert.equal(current.miniatureDigest,previous,'Stale miniature')
+  const imageKey=miniKey(miniatureDigest)
+  const existing=read(old,imageKey)
+  if(existing)assert(existing.equals(bytes),'Image key already contains different bytes')
+  current.miniatureDigest=miniatureDigest
+  index.generation++
+  assert(Number.isSafeInteger(index.generation))
+  const data=JSON.stringify(index)
+  assert(Buffer.byteLength(data)<=8388608)
+  return advance(old,{[key]:JSON.stringify(decision),[imageKey]:bytes,[indexKey]:data},
+    'Refresh approved miniature for '+coord+' at '+rev)
+}
+
+export async function release(mode,rev,...args) {
+  assert(['review','publish','refresh'].includes(mode))
   const [base,head,...other]=text('show','-s','--format=%P',id(rev)).split(' ')
   assert.equal(other.length,0)
   const recipe=await check(id(base),id(head),rev)
@@ -59,13 +113,15 @@ export async function release(mode,rev,expected,image) {
   const receipt='approved/'+head+'.json'
   git('fetch','--quiet','--no-tags','origin','refs/heads/main')
   const main=text('rev-parse','FETCH_HEAD')
+  const history=mode==='review'?null:text('rev-list','--first-parent',main).split('\n')
   if(mode==='review')assert.equal(base,main,'Base changed, repeat review')
-  else assert(text('rev-list','--first-parent',main).split('\n').includes(rev),'Not merged on main')
+  else assert(history.includes(rev),'Not merged on main')
   const old=text('ls-remote','--heads','origin',ref).split('\t')[0]
   if(old)git('fetch','--quiet','--no-tags','origin',id(old))
   const prior=read(old,receipt)
   const decision={coord,base,head,tree:text('rev-parse',rev+'^{tree}'),digest:digest(recipe)}
   if(mode==='review') {
+    const [expected,image]=args
     assert.equal(decision.digest,expected,'Reviewed digest mismatch')
     const bytes=readFileSync(image)
     const miniatureDigest=webp(bytes)
@@ -76,7 +132,7 @@ export async function release(mode,rev,expected,image) {
   assert(prior,'No approval for this candidate')
   const approval=JSON.parse(prior),{miniatureDigest}=approval
   assert.deepEqual(approval,{...decision,miniatureDigest},'Review criteria changed')
-  assert.match(miniatureDigest,/^[a-f0-9]{64}$/)
+  assert.match(miniatureDigest,sha256)
   assert.equal(webp(read(old,miniKey(miniatureDigest))),miniatureDigest)
   const data=read(old,indexKey)
   const prev=data?JSON.parse(data):{version:2,generation:0,sites:[],accepted:null}
@@ -91,6 +147,15 @@ export async function release(mode,rev,expected,image) {
   const blobs={manifest:sha(git('cat-file','blob',dir+'world.json')),forms:recipe.hashes['forms.pipe']}
   if(recipe.hashes['scene.pipe'])blobs.scene=recipe.hashes['scene.pipe']
   const record=project({...recipe,rev,digest:decision.digest,miniatureDigest,blobs})
+  const current=prev.sites.find(s=>s.coord===coord)?.records?.at(-1)
+  if(mode==='refresh'||(site?.head===rev&&current?.miniatureDigest!==miniatureDigest)){
+    assert(site?.head===rev&&current?.rev===rev,'Only the visible site head can be refreshed')
+    assert(prev.generation>0&&history.slice(0,history.indexOf(rev)+1).includes(id(prev.accepted)),
+      'Invalid publication cursor')
+    verifyRefreshes(old,coord,record,current)
+    if(mode==='publish')return old
+    return refresh(old,prev,coord,record,current,args)
+  }
   if(prev.accepted===rev){
     assert.equal(site.head,rev)
     const last=site.records.at(-1)
