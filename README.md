@@ -104,6 +104,7 @@ See how a reusable stylesheet changes the same stage. Click either view to try i
 
 - [Characters and avatars](CHARACTERS.md) shows how to rig an existing mesh, add a waving guide, control an avatar and attach a prop to a joint. [Try the motions](https://worldneverends.com/guide#characters).
 - [Materials and lighting](MATERIALS.md) explains finishes, skies and fixtures. [Try the interactive demo](https://worldneverends.com/guide#materials).
+- [Swimming and sound](POOLS.md) covers water depth, diving boards, ladder exits and wet footsteps.
 - [Styles and variants](STYLE.md) covers presets, palettes and alternative states of a world.
 - [Mesh language](MESH.md) explains how to generate geometry with code.
 - [Atlas miniatures](THUMBNAIL.md) covers framing and capture with the [shared thumbnail recipe](atlas-thumb.json).

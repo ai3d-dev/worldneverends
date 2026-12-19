@@ -12,7 +12,7 @@ export function variation(recipe,id){
     }
     result[field]={...recipe[field],...patch[field]}
   }
-  for(const field of ['floors','walls','style','lighting','fixtures']){
+  for(const field of ['floors','walls','style','lighting','fixtures','physics']){
     if(Object.hasOwn(patch,field))result[field]=patch[field]
   }
   return result
