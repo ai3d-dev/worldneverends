@@ -94,6 +94,22 @@ test('lighting presets accept partial controls with integer percentages and tent
   await assert.rejects(validate({...base,variants:{bad:{label:'Bad',lighting:{preset:'day',ev:.15}}}}),/lighting/)
 })
 
+test('volumetric fog has bounded controls in base and variant lighting',async()=>{
+  for(const fog of [0,100])for(const fogAltitude of [-1000,1000])for(const fogHeight of [1,120]){
+    const lighting={preset:'night',fog,fogAltitude,fogHeight}
+    await validate({...base,lighting})
+    await validate({...base,variants:{mist:{label:'Mist',lighting}}})
+  }
+  for(const change of [
+    {fog:-1},{fog:101},{fog:1.5},{fogAltitude:-1001},{fogAltitude:1001},
+    {fogAltitude:1.5},{fogHeight:0},{fogHeight:121},{fogHeight:1.5}
+  ]){
+    const lighting={preset:'world',...change}
+    await assert.rejects(validate({...base,lighting}),/lighting/)
+    await assert.rejects(validate({...base,variants:{mist:{label:'Mist',lighting}}}),/lighting/)
+  }
+})
+
 test('fixtures use a separate four-light budget and a non-degenerate aim in every version',async()=>{
   const lights=Array(30).fill(base.lights[0])
   const close={...area,position:[0,0,0],target:[0,.001,0],width:.01,height:100}

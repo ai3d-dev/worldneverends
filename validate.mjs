@@ -53,7 +53,8 @@ const lighting = {
     azimuth:boundedInt(0,360), elevation:boundedInt(1,89),
     key:percent(220), fill:percent(220), shadow:percent(), softness:percent(250),
     tint:color, zenith:color, horizon:color, clouds:percent(), stars:percent(),
-    haze:percent(), bloom:percent(250), contact:percent(180), rays:percent()
+    haze:percent(), fog:percent(), fogAltitude:boundedInt(-1000,1000), fogHeight:boundedInt(1,120),
+    bloom:percent(250), contact:percent(180), rays:percent()
   }), required:['preset']
 }
 const fixture = {position:tuple(n,n,n),target:tuple(n,n,n),color,intensity:num(0,10000)}

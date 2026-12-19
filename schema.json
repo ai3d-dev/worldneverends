@@ -686,6 +686,21 @@
           "minimum": 0,
           "maximum": 100
         },
+        "fog": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "fogAltitude": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000
+        },
+        "fogHeight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        },
         "bloom": {
           "type": "integer",
           "minimum": 0,
@@ -2620,6 +2635,21 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 100
+              },
+              "fog": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "fogAltitude": {
+                "type": "integer",
+                "minimum": -1000,
+                "maximum": 1000
+              },
+              "fogHeight": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 120
               },
               "bloom": {
                 "type": "integer",

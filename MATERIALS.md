@@ -116,6 +116,8 @@ Use `lighting` to save a preset and selected adjustments. Start with `{"preset":
 
 Press **L** in the player to try a different setup. **Reset** returns to the authored lighting. Visitor adjustments leave the recipe unchanged. To keep a look, choose **Copy lighting JSON** and paste the result as the value of `lighting` in the manifest. For fixed Cinematic shots you can also [set the focus distance](STYLE.md#frame-a-view) in `style`.
 
+In general Cinematic worlds on supported hardware, `fog` sets volumetric density from 0 to 100, with 0 off. `fogAltitude` sets the base elevation from −1000 to 1000 metres in world coordinates, and `fogHeight` sets the vertical falloff from 1 to 120 metres. Set `rays` to control directional scattering through the fog. The existing `haze` controls the sky and remains available on devices without volumetric fog. These controls can also be saved inside variant lighting.
+
 ## Aim local lights
 
 Keep the required `lights` array for up to 30 point lights. Use `[x,y,z,color,intensity,distance]` for each. The player draws a subset near the camera. Use the separate `fixtures` array for up to four aimed lights in total. Each needs a `type`, a `color`, an `intensity` from 0 to 10000 and two XYZ positions in Y-up metres. Aim from `position` toward `target`. Keep them at least 1 mm apart.
