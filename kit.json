@@ -40,11 +40,11 @@
   },
   "engine": "wne-forms-v1",
   "playerWorker": {
-    "path": "/assets/worker-5t4LMUGO.js",
-    "sha256": "12f0f62b45f3abe3d929769011c525a1d7769df69106881d90d3303a606ff424"
+    "path": "/assets/worker-CBZK9LaP.js",
+    "sha256": "7690934d86cdaa0659bcb8e2ddf3595406ca3bd68a34802af3a943f08d78bf5a"
   },
   "validatorSha256": "10ad4fa8302069db87ac22cbe5913cc66c2cc94bb63da1fd57ba633c88360c65",
-  "policySha256": "871896706918ed927bed5f9df1e6b6c96e3bc419ebd6dee267a636cf0e429967",
+  "policySha256": "a688b54033ca1368e5d9ceb741414d6c0b56a8bc3c6de4bdacbaed14c9161659",
   "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4",
   "optionalFiles": [
     "scene.pipe"
@@ -63,7 +63,7 @@
     "maxSkinnedVertices": 65536
   },
   "meshSha256": "4909f27fc49e4a2a3698eda9a94bf93af9ad5b4a562d4c30fd6d3c6748332538",
-  "budgetsSha256": "8c8992ed32ba0387134412f90771a7f43b239ef582a0bb6820c8b4c020313940",
+  "budgetsSha256": "e5916489d774a7229db756bff2a749c221a400a8a7b80717f794bef0b25bf917",
   "reviewedSha256": "c90db9916345b8329e248b2e667e218b4aef4e8a41a5602cf16a285c3e0f4fcb",
   "stylesSha256": "f0c58bdf4466cb55f4844fe9495d8e7b8a37572ac98eedb892a4d6b6cab7ce0f",
   "style": {

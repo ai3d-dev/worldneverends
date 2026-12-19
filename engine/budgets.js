@@ -48,16 +48,12 @@ function castBudget(characters=[]){
   return {skins,cost,groups:cost?10+extras.size:0}
 }
 
-// Colours share an instance batch. Emission, opacity and the effective
-// surface split batches independently of the shape/material group limit.
+// The player preserves authored line/point batches through every local
+// style and palette change. Colour alone never splits a batch.
 function lineBatch(recipe,name,material){
   const value=recipe.materials[material]
   const [,emission=0,opacity=1]=Array.isArray(value)?value:[]
-  const preset=recipe.style?.preset
-  let surface=recipe.surfaces?.[material]
-  if(preset==='minimal'||preset==='storybook'||(preset==='retro-90s'&&surface?.kind!=='water'))
-    surface=undefined
-  return JSON.stringify([name,emission,opacity,surface])
+  return JSON.stringify([name,emission,opacity,recipe.surfaces?.[material]])
 }
 
 export function placementBudget(recipe,parts){

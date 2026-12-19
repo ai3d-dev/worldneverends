@@ -463,3 +463,11 @@ test('pool landings, variant drainage and bounded visitor physics',async()=>{
   await assert.rejects(validate({...recipe,walls:[[-4.5,2,.3,.3,0,3]]}),/landing/)
   await assert.rejects(validate({...recipe,variants:{bad:{label:'No floor',floors:[]}}}),/landing/)
 })
+
+test('unsupported edit order and conflicting shading fail in the recipe check',async()=>{
+  const {validatePipe}=await import('./engine/policy.js')
+  const base='units("mm")\nblock = box(100,100,100) | '
+  for(const edits of ['move(0,0,1) | bevel(all,5)','flat() | smooth(45)','smooth(45) | flat()'])
+    assert.throws(()=>validatePipe(base+edits),/topology|shading/)
+  assert.deepEqual(validatePipe(base+'bevel(all,5) | smooth(45)'),['block'])
+})

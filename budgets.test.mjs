@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {checkForms,placementBudget,programBudget} from './engine/budgets.js'
+import {presets} from './engine/styles.js'
 
 // Only lengths are consumed by accounting. Avoid building huge test buffers.
 const part=({triangles=0,vertices=0,edges=0,fuel=0,bytes=0}={})=>({
@@ -38,14 +39,17 @@ test('all placed triangles, edges, unindexed vertices and drawing groups count',
   assert.throws(()=>measure({triangles:1},[...groups,...repeated(1)]),/Drawing groups/)
 })
 
-test('line and point batches combine colours while respecting authored surfaces and style',()=>{
-  const objects=[...repeated(192),...repeated(1,'blue')]
-  for(const mesh of [{triangles:1,edges:1},{vertices:3}]){
-    measure(mesh,repeated(192))
-    assert.throws(()=>measure(mesh,objects),/Line or point/)
-    const surfaces={blue:{kind:'stone'}}
-    measure(mesh,objects,{surfaces})
-    assert.throws(()=>measure(mesh,objects,{surfaces,style:{preset:'minimal'}}),/Line or point/)
+test('line and point limits follow authored finishes even when a style removes them',()=>{
+  const objects=[...repeated(97),...repeated(96,'blue')]
+  const surfaces={red:{kind:'stone'},blue:{kind:'masonry'}}
+  for(const mesh of [{triangles:1,edges:1},{vertices:2,edges:1},{vertices:3}]){
+    for(const [preset,{palette}] of Object.entries(presets)){
+      const style={preset,palette}
+      measure(mesh,objects.slice(0,192),{style})
+      assert.throws(()=>measure(mesh,objects,{style}),/Line or point/)
+      assert.throws(()=>measure(mesh,repeated(193),{style,surfaces}),/Line or point/)
+      assert.equal(measure(mesh,objects,{style,surfaces}).drawGroups,2)
+    }
   }
 })
 

@@ -2,9 +2,11 @@ import {library} from './library.js'
 
 // This accepts literal model data only. No evaluator macros, paths, user
 // variables, imports, dynamic counts, comprehensions, or executable callbacks.
+export class GeometryInputError extends Error {}
+
 const reviewed=new Set(library.trim().split('\n').slice(1))
 function check(ok){
-  if(!ok)throw Error('Outside bounded WNE Forms subset')
+  if(!ok)throw new GeometryInputError('Outside bounded WNE Forms subset')
 }
 
 function validateLine(expression,budget){
@@ -120,7 +122,7 @@ function validateLine(expression,budget){
     return shape
   }
   const shape=primitive()
-  let edits=0,transforms=0,topology=false
+  let edits=0,transforms=0
   const used=new Set()
   while(accept('|')){
     const op=choice('rot','scale','move','smooth','flat','unwrap','vcolor','tangents',
@@ -132,6 +134,8 @@ function validateLine(expression,budget){
       const value=op==='scale'?()=>num(.001,100):num
       value();take(',');value();take(',');value()
     }else{
+      if((op==='flat'&&used.has('smooth'))||(op==='smooth'&&used.has('flat')))
+        throw new GeometryInputError('Choose either smooth or flat shading')
       check(!used.has(op));used.add(op)
       if(op==='smooth'){
         num(0,180)
@@ -146,8 +150,8 @@ function validateLine(expression,budget){
           option('axis',()=>choice('x','y','z'))
         }
       }else if(op!=='flat'&&op!=='tangents'){
-        check(!topology&&['box','cyl','cone'].includes(shape))
-        topology=true
+        if(edits!==1)throw new GeometryInputError('Place one topology operation directly after the base shape')
+        check(['box','cyl','cone'].includes(shape))
         if(op==='bevel'){
           check(shape==='box')
           choice('all','vertical','top_rim','bottom_rim');take(',');pos()
