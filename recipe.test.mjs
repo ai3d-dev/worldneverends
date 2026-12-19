@@ -4,7 +4,7 @@ import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,symlinkSync,unlinkSync,
 import {execFileSync} from 'node:child_process'
 import {tmpdir} from 'node:os'
 import {resolve,join} from 'node:path'
-import {schema,coordinate,validate,hash} from './validate.mjs'
+import {schema,coordinate,validate,validateCreation,hash} from './validate.mjs'
 import {unpack} from './recipe.mjs'
 import {presets,palettes} from './engine/styles.js'
 import {variation} from './engine/variants.js'
@@ -46,6 +46,38 @@ test('citations allow public authors and named AI tools without changing the req
       /recipe\.citation\.ai\[0\]\.totalTokens/)
   }
   await assert.rejects(validate({...data,credit:undefined,citation:{authors,ai}}),/recipe.credit/)
+})
+test('opt-in creation text is bounded, attributed to a speaker and part of the reviewed digest',async()=>{
+  const prompt='Create a floating theatre in the bay.'
+  const turn={role:'user',text:'Put lanterns on the bridge.'}
+  for(const creation of [
+    {prompt},{prompt,source:'excerpt',conversation:[{role:'assistant',text:'The stage floats.'},turn]},
+    {prompt:'夜'.repeat(2000),source:'paraphrase',conversation:Array(12).fill({...turn,text:'光'.repeat(600)})}
+  ]){
+    const recipe=await validate({...data,creation})
+    assert.deepEqual(recipe.creation,creation)
+    assert.notEqual(digest(recipe),digest(data))
+  }
+  for(const creation of [
+    null,{},'text',{prompt:' '},{prompt:'\u200b'},{prompt:'x'.repeat(2001)},{prompt,source:'inferred'},
+    {prompt,extra:'private'},{prompt,conversation:[]},{prompt,conversation:Array(13).fill(turn)},
+    ...[{},'text',{...turn,role:'system'},{...turn,role:'tool'},{...turn,id:1},{...turn,text:' '},
+      {...turn,text:'x'.repeat(601)},{...turn,text:'hidden\u202e'}].map(entry=>({prompt,conversation:[entry]}))
+  ]) await assert.rejects(validate({...data,creation}),/recipe\.creation/)
+})
+test('private details are rejected in prompts and replies without being repeated in errors',async()=>{
+  for(const privateText of [
+    'https://example.invalid','mail\u200bto:author','someone＠example.invalid','www.example.invalid',
+    'example.com','example.invalid/private','/Users/example/file','C:\\Users\\example\\file','~/file','./file',
+    'token=private','APP_API_KEY=private','Bearer example1234','sk-'+'x'.repeat(20),'a'.repeat(64),
+    '00000000-0000-0000-0000-000000000000','+1 (555) 555-5555'
+  ]){
+    const safeError=error=>/recipe\.creation/.test(error.message)&&!error.message.includes(privateText)
+    assert.throws(()=>validateCreation({prompt:'Start from '+privateText}),safeError)
+    const creation={prompt:'Build a bridge.',conversation:[{role:'assistant',text:'Used '+privateText}]}
+    await assert.rejects(validate({...data,creation}),safeError)
+  }
+  validateCreation({prompt:'Set a brass/wood scale of 1:10. Hide a secret door near the 3.5 m arch.'})
 })
 test('atlas thumbnail settings select the documented orthographic camera',async()=>{
   const {thumbnail}=JSON.parse(readFileSync('kit.json'))
@@ -118,6 +150,12 @@ test('inspect untrusted merges without running their tree and race two claims',a
   const opened=claim(root,'open',{editPolicy:'open'})
   claim(opened.merge,'accepted',{editPolicy:'open'})
   assert.throws(()=>claim(opened.merge,'changed authors',{editPolicy:'open',citation:{authors:['Someone else']}}))
+  const creation={prompt:'Make a theatre.'}
+  assert.throws(()=>claim(opened.merge,'added prompt',{editPolicy:'open',creation}))
+  const shared=claim(root,'shared',{editPolicy:'open',creation})
+  claim(shared.merge,'same prompt',{editPolicy:'open',creation})
+  assert.throws(()=>claim(shared.merge,'removed prompt',{editPolicy:'open'}))
+  assert.throws(()=>claim(shared.merge,'changed prompt',{editPolicy:'open',creation:{prompt:'Make a lake.'}}))
   // Full verification is available after installing the pinned geometry dependency.
   if(existsSync('node_modules/sculta-3d')){
     const verify=changes=>{

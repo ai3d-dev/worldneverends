@@ -99,6 +99,55 @@
         }
       ]
     },
+    "creation": {
+      "type": "object",
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]+$"
+        },
+        "conversation": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "enum": [
+                  "user",
+                  "assistant"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600,
+                "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]+$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "role",
+              "text"
+            ]
+          },
+          "maxItems": 12,
+          "minItems": 1
+        },
+        "source": {
+          "enum": [
+            "excerpt",
+            "paraphrase"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "prompt"
+      ],
+      "description": "Optional public prompt and selected creative turns. Include only text the creator has reviewed and chosen to share. Omit private details, credentials, links and session history."
+    },
     "rights": {
       "type": "string",
       "minLength": 1,
