@@ -369,3 +369,21 @@ test('material slots require a program and known materials',async()=>{
   }
   await assert.rejects(validate({...data,slots:recipe.slots}))
 })
+
+test('pool landings, variant drainage and bounded visitor physics',async()=>{
+  const pool={bounds:[0,0,8,12,-.25,-3],exits:[[-4.5,2,0]],boards:[[-4.5,0,0,-3,0,2,-2,0]]}
+  const physics={pools:[pool],sound:'hall',footing:'tile',wet:[[-4.6,2,1,3,0]]}
+  const recipe={...data,floors:[[-5,0,2,14,0]],walls:[],physics}
+  const dry={label:'Dry',physics:{pools:[]}}
+  const result=await validate({...recipe,variants:{drained:dry}})
+  assert.deepEqual(variation(result,'drained').physics,dry.physics)
+  assert.deepEqual(result.physics,physics)
+  for(const patch of [
+    {sound:'external'}, {script:'x'}, {wet:[[0,0,-1,1,0]]}, {pools:[pool,pool]},
+    ...[{bounds:[0,0,8,12,-.25,.1]},{exits:[]},{exits:[[0,0,0]]},
+      {exits:[[-4.5,2,.5]]},{boards:[[-4.5,0,0,-3,0,2,-5,0]]},
+      {boards:Array(13).fill(pool.boards[0])}].map(extra=>({pools:[{...pool,...extra}]}))
+  ])await assert.rejects(validate({...recipe,physics:{...physics,...patch}}),/physics/)
+  await assert.rejects(validate({...recipe,walls:[[-4.5,2,.3,.3,0,3]]}),/landing/)
+  await assert.rejects(validate({...recipe,variants:{bad:{label:'No floor',floors:[]}}}),/landing/)
+})

@@ -61,6 +61,19 @@ const fixtures = list(choice(
   record({type:exact('spot'),...fixture,distance:num(0,500),angle:num(1,89),penumbra:unit}),
   record({type:exact('area'),...fixture,width:num(.01,100),height:num(.01,100)})
 ),4)
+// Gameplay is bounded recipe data. All effects and collision handling live in the player.
+const pool = record({
+  bounds:tuple(n,n,num(2,500),num(2,500),n,n),
+  exits:list(tuple(n,n,n),12,1),
+  boards:list(tuple(n,n,n,n,n,n,n,n),12)
+})
+const physics = {
+  ...record({
+    pools:list(pool,8),wet:list(tuple(n,n,num(.1,100),num(.1,100),n),32),
+    sound:{enum:['hall','outdoors','quiet']},
+    footing:{enum:['timber','tile','stone','metal']}
+  }), required:['pools']
+}
 const joints = [
   'Hips','Spine','Spine1','Spine2','Neck','Head',
   ...['Left','Right'].flatMap(side=>
@@ -134,7 +147,7 @@ const fields = {
   materials:dict(choice(color,tuple(color,num(0,100)),tuple(color,num(0,100),num(0,1))),150),
   slots:{...dict(list(id,16,1),16),propertyNames:meshName,minProperties:0},
   programs:{...dict({type:'string',maxLength:131072},16),propertyNames:meshName,minProperties:0},
-  surfaces:{...dict(surface,150),minProperties:0},environment,lighting,fixtures,style,
+  surfaces:{...dict(surface,150),minProperties:0},environment,lighting,fixtures,physics,style,
   objects:list(choice(tuple(...shape),tuple(...shape,n,n,n)),24000,1),
   lights:list(tuple(n,n,n,color,num(0,1e5),num(0)),30),
   animation:list(tuple({...integer,minimum:0},{enum:['spin','bob']},n,n),24000),
@@ -145,12 +158,12 @@ const fields = {
   views:dict(pose,64),mini:tuple(n,n,n,positive,n,n)
 }
 const variant = record({label:text(60)})
-for(const key of ['programs','slots','materials','surfaces','floors','walls','style','lighting','fixtures']){
+for(const key of ['programs','slots','materials','surfaces','floors','walls','style','lighting','fixtures','physics']){
   variant.properties[key]=fields[key]
 }
 fields.variants = {...dict(variant,3),minProperties:0}
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['citation','creation','animation','characters','programs','slots','surfaces','environment','lighting','fixtures','style','variants'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','creation','animation','characters','programs','slots','surfaces','environment','lighting','fixtures','physics','style','variants'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -228,6 +241,39 @@ async function validateScene(recipe,reviewed) {
   if(external.test(scene)||/\b(?:include|import|require)\s|\b(?:base64|data\s*:)|\b[a-z][a-z0-9+.\-]*:|[\x00-\x08\x0b\x0c\x0e-\x1f]/i.test(scene))
     throw Error('External or embedded data is forbidden')
 }
+function validatePools({physics,floors,walls}){
+  if(!physics?.pools.length)return
+  const supported=(x,z,y)=>floors.some(([a,b,w,d,h,H=h])=>
+    Math.abs(x-a)<=w/2&&Math.abs(z-b)<=d/2&&Math.abs(y-h-(H-h)*(.5+(z-b)/d))<=.04)
+  const clear=(x,z,y)=>!walls.some(([a,b,w,d,l,h,r=0])=>{
+    if(y+.1>=h||y+1.67<=l)return false
+    const u=x-a,v=z-b
+    if(Math.max(Math.abs(u),Math.abs(v))>(w+d)/2+.41)return false
+    const c=Math.cos(r),s=Math.sin(r)
+    return Math.abs(u*c-v*s)<w/2+.205&&Math.abs(u*s+v*c)<d/2+.205
+  })
+  for(const [i,{bounds,exits,boards}] of physics.pools.entries()){
+    const [x,z,w,d,top,bottom]=bounds
+    const fail=message=>{throw Error('recipe.physics.pools['+i+'] '+message)}
+    if(top-bottom<.8||top-bottom>40)fail('depth must be 0.8 to 40 metres')
+    for(const {bounds:[a,b,W,D]} of physics.pools.slice(0,i)){
+      if(Math.abs(a-x)<(W+w)/2&&Math.abs(b-z)<(D+d)/2)fail('overlaps another pool')
+    }
+    const inset=(a,b)=>Math.min(w/2-Math.abs(a-x),d/2-Math.abs(b-z))
+    const edge=(a,b,y)=>{
+      const dx=Math.max(0,Math.abs(a-x)-w/2),dz=Math.max(0,Math.abs(b-z)-d/2)
+      if(inset(a,b)>.001||Math.hypot(dx,dz)>1.5||y<top||y>top+1.5||
+        !supported(a,b,y)||!clear(a,b,y))fail('needs a clear deck landing on a floor within 1.5 m of the rim')
+    }
+    for(const exit of exits)edge(...exit)
+    for(const [a,b,y,c,e,h,u,v] of boards){
+      edge(a,b,y)
+      if(inset(u,v)<.25||h<y||h-y>20||Math.hypot(c-a,e-b)>10||
+        Math.hypot(u-c,v-e)>10||Math.hypot(u-c,v-e)<.2)fail('needs a reachable board with its tip inside the pool')
+    }
+  }
+}
+
 // A placement can follow one joint, deform with a skeleton or animate in
 // world space. Only the player can check the generated vertices and weights.
 function validateCharacters({characters,objects,animation,programs={},slots,surfaces}){
@@ -312,6 +358,7 @@ export async function validate(recipe,{reviewed=new Set()}={}){
   })
   if(recipe.animation?.some(([i])=>i>=recipe.objects.length)) throw Error('Unknown animated object')
   validateCharacters(recipe)
+  validatePools(recipe)
   if(recipe.walls.some(w=>w[4]>=w[5])) throw Error('Inverted wall')
   // variation removes the catalogue. Each expanded recipe receives the
   // same size, source, geometry and trust checks as the default version.
