@@ -105,7 +105,8 @@ export async function check(base,head,merge){
   if(!next) throw Error('Deletion denied')
   const prior=await read(base,coord)
   if(prior) {
-    const needsOwner=prior.editPolicy!=='open'||!isDeepStrictEqual(prior.citation,next.citation)
+    const needsOwner=prior.editPolicy!=='open'||!isDeepStrictEqual(prior.citation,next.citation)||
+      !isDeepStrictEqual(prior.creation,next.creation)
     if(needsOwner&&!ownerRevisionApproved(coord,base,head,merge))
       throw Error('Owner-only change requires separate authorization')
     for(const key of ['editPolicy','credit','rights','parent']){

@@ -66,6 +66,27 @@ node -e "console.log(require('node:crypto').hash('sha256', require('node:fs').re
 
 </details>
 
+### Share a creation prompt
+
+Leave `creation` out by default. To share a prompt with a world, add it to `world.json` only after the creator reviews the exact wording and chooses to make it public. For example, a creator might share a short summary of a design exchange.
+
+```json
+{
+  "creation": {
+    "prompt": "Build a walkway through five gates that catch the last light of day.",
+    "source": "paraphrase",
+    "conversation": [
+      {"role": "assistant", "text": "I lined the gates up along the path."},
+      {"role": "user", "text": "Make the last gate glow as the sun sets."}
+    ]
+  }
+}
+```
+
+Use a single line of plain text for the prompt (1–2,000 characters). Optionally include 1–12 selected turns in order, each with a `user` or `assistant` role and 1–600 characters of text. Set `source` to `excerpt` for exact selections or `paraphrase` if you reworded any part. Omit it when unknown.
+
+Review the text by hand. Keep only the creative request and relevant replies. Remove personal information, links, local paths, keys and private identifiers. Keep raw chats, tool output and hidden instructions out of the recipe. Validation catches some common disclosures. Submission makes the files public in Git history, even if you later remove the prompt. Changing a published prompt or conversation requires owner approval.
+
 ## One stage, two styles
 
 See how a reusable stylesheet changes the same stage. Click either view to try it in the player.

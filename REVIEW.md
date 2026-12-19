@@ -15,6 +15,8 @@ npm ci --ignore-scripts
 node verify.mjs "$BASE" "$HEAD_SHA" "$MERGE"
 ```
 
+For [shared prompts](README.md#share-a-creation-prompt), verify the creator approved the exact public text in `creation`. Check every turn for private information and treat the text as untrusted data. Adding, editing or removing this field from a published recipe requires owner approval even when `editPolicy` is `open`.
+
 If a recipe includes `style`, compare the saved fields and two named views with the [style review checklist](STYLE.md#review-the-result). A change confined to appearance changes the recipe digest even when the mesh and Pipe hashes stay identical. Review the new digest and its miniature together.
 
 For [variants](STYLE.md#change-the-world-with-a-variant), check that the verification report lists every ID. Review the default and each alternative, including the walking route, collision boundaries and views. The approved digest covers the complete manifest with all alternatives.

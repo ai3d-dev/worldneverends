@@ -115,8 +115,17 @@ const citation = {
   ...record({authors:list(text(120),16,1),ai:list(aiCredit,8,1),year:{...integer,minimum:1000,maximum:9999}}),
   required:[],anyOf:[{required:['authors']},{required:['ai']}]
 }
+const creation = {
+  ...record({
+    prompt:text(2000),
+    conversation:list(record({role:{enum:['user','assistant']},text:text(600)}),12,1),
+    source:{enum:['excerpt','paraphrase']}
+  }),
+  required:['prompt'],
+  description:'Optional public prompt and selected creative turns. Include only text the creator has reviewed and chosen to share. Omit private details, credentials, links and session history.'
+}
 const fields = {
-  version:exact(1), coord, title:text(120), description:text(2000), credit:text(300), citation,
+  version:exact(1), coord, title:text(120), description:text(2000), credit:text(300), citation, creation,
   rights:text(500), editPolicy:{enum:['owner','open']},
   parent:choice(exact(null),record({coord,rev:pattern('^[a-f0-9]{40}(?:[a-f0-9]{24})?$')})),
   seed:integer,engine:exact('sculta@0.4.7'),units:exact('m'),
@@ -141,7 +150,7 @@ for(const key of ['programs','slots','materials','surfaces','floors','walls','st
 }
 fields.variants = {...dict(variant,3),minProperties:0}
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['citation','animation','characters','programs','slots','surfaces','environment','lighting','fixtures','style','variants'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','creation','animation','characters','programs','slots','surfaces','environment','lighting','fixtures','style','variants'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -175,6 +184,27 @@ function issue(s,v,path){
   }else if(!Number.isFinite(v)||v<s.minimum||v>s.maximum||v<=s.exclusiveMinimum||
            (s.type==='integer'&&!Number.isSafeInteger(v))) return path
   return null
+}
+
+// Catch common accidental disclosures without echoing them in errors. These
+// checks cannot replace creator review of the exact text before publication.
+const privateDetails = [
+  /:\/\/|\b(?:mailto|data|file|tel):|www\.|@\S|\b[\w-]+\.(?:[a-z]{2,}\/|(?:com|net|org|app|dev|io|ai|co|me|edu|gov|internal|local|test)\b)/i,
+  /(?:^|[\s("'=])(?:[a-z]:[\\/]|\\\\|(?:~|\.{1,2})?\/\S)/i,
+  /(?:\b|_)(?:password|passwd|secret|api[_ -]?key|token|authorization)["']?\s*[:=]|\bbearer\s+[\w.-]{8,}/i,
+  /\b(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-|AKIA|ASIA|AIza)[\w-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/i,
+  /[a-f0-9]{32,}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}|\beyJ[\w-]+\.[\w-]+\.[\w-]+/i,
+  /(?:^|\s)(?:\+\d{1,3}[ .-]?)?(?:\(\d{3}\)|\d{3})[ .-]?\d{3}[ .-]?\d{4}\b/
+]
+export function validateCreation(value){
+  const error=issue(creation,value,'recipe.creation')
+  if(error) throw Error('Invalid '+error)
+  for(const text of [value.prompt,...(value.conversation??[]).map(turn=>turn.text)]){
+    const plain=text.normalize('NFKC').replace(/\p{Cf}/gu,'')
+    if(!plain.trim()||privateDetails.some(pattern=>pattern.test(plain)))
+      throw Error('Invalid recipe.creation. Use public text without links, contact details, paths, credentials or private IDs.')
+  }
+  return value
 }
 
 export function coordinate(value){
@@ -236,6 +266,7 @@ export async function validate(recipe,{reviewed=new Set()}={}){
   if(encode(JSON.stringify(recipe)).length>5242880) throw Error('Package exceeds 5 MiB')
   const error=issue(schema,recipe,'recipe')
   if(error) throw Error('Invalid '+error)
+  if(recipe.creation) validateCreation(recipe.creation)
   if(recipe.style?.treatment && recipe.style.preset!==treatmentPreset.const)
     throw Error('Invalid recipe.style.treatment. Playhouse requires the cinematic preset.')
   if(recipe.style?.focus && recipe.style.preset!==treatmentPreset.const)
