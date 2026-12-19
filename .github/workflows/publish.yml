@@ -3,48 +3,71 @@ on:
   push:
     branches: [main]
     paths: ['worlds/**']
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Exact approved Atlas merge SHA
+        required: true
+        type: string
+      operation:
+        description: Recover the release, sync its live Astra listing, or verify without writes
+        type: choice
+        default: recover
+        options:
+          - recover
+          - sync
+          - verify
 concurrency:
   group: atlas-approved-publication
   queue: max
 permissions:
   contents: read
+env:
+  REV: ${{ github.event_name == 'workflow_dispatch' && inputs.revision || github.sha }}
+  OPERATION: ${{ github.event_name == 'workflow_dispatch' && inputs.operation || 'publish' }}
 jobs:
   rebuild:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: env.OPERATION == 'publish' || env.OPERATION == 'recover'
         with:
-          ref: ${{ github.event.before }}
+          ref: ${{ github.event.before || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Validate merged tree and reconstruct geometry
+        if: env.OPERATION == 'publish' || env.OPERATION == 'recover'
         env:
-          BASE: ${{ github.event.before }}
-          REV: ${{ github.sha }}
+          PUSH_BASE: ${{ github.event.before }}
         run: |
-          set -eu
+          set -euo pipefail
+          [[ "$REV" =~ ^[a-f0-9]{40}$ ]]
+          BASE="$(git rev-parse "$REV^1")"
+          [[ -z "$PUSH_BASE" || "$PUSH_BASE" == "$BASE" ]]
           timeout 60 node --max-old-space-size=256 verify.mjs "$BASE" "$(git rev-parse "$REV^2")" "$REV"
   publish:
     needs: rebuild
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     environment: astra-games
     permissions:
       contents: write
       pull-requests: read
+      statuses: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.event.before }}
+          ref: ${{ github.event.before || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Verify review and prepare the delivery commit
         id: prepare
-        env:
-          REV: ${{ github.sha }}
+        if: env.OPERATION == 'publish' || env.OPERATION == 'recover'
         run: |
           set -euo pipefail
+          [[ "$REV" =~ ^[a-f0-9]{40}$ ]]
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           commit="$(node publish.mjs prepare-publish "$REV")"
@@ -72,12 +95,11 @@ jobs:
             push "https://github.com/$GITHUB_REPOSITORY.git" "$COMMIT:refs/heads/delivery"
       - name: Submit or update the authorized Astra Games listing
         if: github.repository == 'ai3d-dev/worldneverends' && vars.WNE_ASTRA_GAMES == '1'
-        timeout-minutes: 2
+        timeout-minutes: 9
         env:
-          REV: ${{ github.sha }}
           ATLAS_DELIVERY_COMMIT: ${{ steps.prepare.outputs.commit }}
           GITHUB_TOKEN: ${{ github.token }}
           ASTRA_GAMES_TOKEN: ${{ secrets.ASTRA_GAMES_TOKEN }}
           WNE_ATLAS_INTAKE_BOT_ID: ${{ vars.WNE_ATLAS_INTAKE_BOT_ID }}
           WNE_ASTRA_GAMES_OWNER_ID: ${{ vars.WNE_ASTRA_GAMES_OWNER_ID }}
-        run: node tools/astra-games-publish.mjs "$REV"
+        run: node tools/astra-games-release.mjs "$REV" "$OPERATION"

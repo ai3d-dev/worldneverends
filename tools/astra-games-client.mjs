@@ -2,12 +2,13 @@ const endpoint='https://astra-games.ycombinator.com/mcp'
 const timeout=15000
 
 export class AstraGamesError extends Error {
-  constructor(code,message,{status=null,retryAfter=null}={}) {
+  constructor(code,message,{status=null,retryAfter=null,uncertain=false}={}) {
     super(message)
     this.name='AstraGamesError'
     this.code=code
     this.status=status
     this.retryAfter=retryAfter
+    this.uncertain=uncertain
   }
 }
 
@@ -24,12 +25,19 @@ function retryDelay(header) {
 function httpError(status,retryAfter) {
   const details={status,retryAfter}
   if(status===401||status===403)return new AstraGamesError('auth','Astra Games credentials require attention.',details)
-  if(status===429)return new AstraGamesError('rate_limit','Astra Games has limited requests. Retry later.',details)
-  return new AstraGamesError('request',`Astra Games returned HTTP ${status}.`,details)
+  if(status===429) {
+    const timing=retryAfter===null?'Retry later.':`Retry after ${retryAfter} second${retryAfter===1?'':'s'}.`
+    return new AstraGamesError('rate_limit',`Astra Games limited requests. ${timing}`,details)
+  }
+  return new AstraGamesError('request',`Astra Games returned HTTP ${status}.`,{...details,uncertain:true})
 }
 
 function replyError() {
-  return new AstraGamesError('response','Astra Games returned an unrecognized response.')
+  return new AstraGamesError('response','Astra Games returned an unrecognized response.',{uncertain:true})
+}
+
+function toolError() {
+  return new AstraGamesError('tool','Astra Games reported a tool error.',{uncertain:true})
 }
 
 async function readReply(response,id) {
@@ -58,20 +66,30 @@ function toolData(result) {
 
 const nonemptyString=value=>typeof value==='string'&&value.trim()?value:null
 
+function reviewState(status,stillChecking) {
+  if(status==='listed')return 'listed'
+  if(stillChecking)return 'in_review'
+  if(status==='not_listed')return 'not_listed'
+  return 'unknown'
+}
+
 function submissionRecord(row,fallbackUrl=null) {
   const recordId=row?.id??row?.game_id
+  const status=nonemptyString(row?.state)??nonemptyString(row?.review_status)??nonemptyString(row?.status)
+  const stillChecking=row?.still_checking===true
   return {
     url:nonemptyString(row?.link)??nonemptyString(row?.play_url)??nonemptyString(row?.url)??fallbackUrl,
     id:Number.isSafeInteger(recordId)?String(recordId):nonemptyString(recordId),
     pageUrl:nonemptyString(row?.page_url),
-    status:nonemptyString(row?.state)??nonemptyString(row?.review_status)??nonemptyString(row?.status),
-    stillChecking:row?.still_checking===true,
+    status,
+    stillChecking,
+    review:reviewState(status,stillChecking),
   }
 }
 
 function changedRecord(data,fallbackUrl) {
   if(!data||typeof data!=='object'||Array.isArray(data))throw replyError()
-  if(data.error||data.ok===false||data.success===false)throw new AstraGamesError('tool','Astra Games reported a tool error.')
+  if(data.error||data.ok===false||data.success===false)throw toolError()
   return submissionRecord({...data,...data.game},fallbackUrl)
 }
 
@@ -92,14 +110,14 @@ export function astraGamesClient(token,request=fetch) {
         redirect:'error',
       })
     } catch {
-      throw new AstraGamesError('request','The Astra Games request did not complete.')
+      throw new AstraGamesError('request','The Astra Games request did not complete.',{uncertain:true})
     }
     if(!response.ok)throw httpError(response.status,retryDelay(response.headers.get('retry-after')))
 
     let reply
     try {reply=await readReply(response,id)}catch {throw replyError()}
     if(reply?.jsonrpc!=='2.0'||reply.id!==id)throw replyError()
-    if(reply.error||reply.result?.isError===true)throw new AstraGamesError('tool','Astra Games reported a tool error.')
+    if(reply.error||reply.result?.isError===true)throw toolError()
     if(!reply.result||typeof reply.result!=='object')throw replyError()
     return toolData(reply.result)
   }
