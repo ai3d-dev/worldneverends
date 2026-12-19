@@ -4,7 +4,7 @@ import {library} from './library.js'
 // variables, imports, dynamic counts, comprehensions, or executable callbacks.
 const reviewed=new Set(library.trim().split('\n').slice(1))
 function check(ok){
-  if(!ok)throw Error('Outside bounded Sculta-Pipe subset')
+  if(!ok)throw Error('Outside bounded WNE Forms subset')
 }
 
 function validateLine(expression,budget){

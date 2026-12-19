@@ -38,11 +38,13 @@
     "guide": "THUMBNAIL.md",
     "recipe": "atlas-thumb.json"
   },
-  "engine": "sculta@0.4.7",
-  "upstream": "72f85d57e766fcaab7cf7d23e638c77cd653566a",
-  "wasmSha256": "480b64e43733e04c195a6591792a0e42acb9086bc082c122cec5c95818f7b7f9",
-  "validatorSha256": "0603ab6a7913641e6ec8de0c275f7fd9c28c609d4b6aca07bd7f07255b351a7d",
-  "policySha256": "1f90be9dfc465f4043197783c040212277f57f1955e96bfd7b739ffdeb09aa58",
+  "engine": "wne-forms-v1",
+  "playerWorker": {
+    "path": "/assets/worker-5t4LMUGO.js",
+    "sha256": "12f0f62b45f3abe3d929769011c525a1d7769df69106881d90d3303a606ff424"
+  },
+  "validatorSha256": "10ad4fa8302069db87ac22cbe5913cc66c2cc94bb63da1fd57ba633c88360c65",
+  "policySha256": "871896706918ed927bed5f9df1e6b6c96e3bc419ebd6dee267a636cf0e429967",
   "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4",
   "optionalFiles": [
     "scene.pipe"
@@ -61,7 +63,7 @@
     "maxSkinnedVertices": 65536
   },
   "meshSha256": "4909f27fc49e4a2a3698eda9a94bf93af9ad5b4a562d4c30fd6d3c6748332538",
-  "budgetsSha256": "dd29699bab8cefb10791402c39cb65e9168b72fa47b51fed6e16f81cef54e1c2",
+  "budgetsSha256": "8c8992ed32ba0387134412f90771a7f43b239ef582a0bb6820c8b4c020313940",
   "reviewedSha256": "c90db9916345b8329e248b2e667e218b4aef4e8a41a5602cf16a285c3e0f4fcb",
   "stylesSha256": "f0c58bdf4466cb55f4844fe9495d8e7b8a37572ac98eedb892a4d6b6cab7ce0f",
   "style": {

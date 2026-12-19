@@ -142,7 +142,7 @@ const fields = {
   version:exact(1), coord, title:text(120), description:text(2000), credit:text(300), citation, creation,
   rights:text(500), editPolicy:{enum:['owner','open']},
   parent:choice(exact(null),record({coord,rev:pattern('^[a-f0-9]{40}(?:[a-f0-9]{24})?$')})),
-  seed:integer,engine:exact('sculta@0.4.7'),units:exact('m'),
+  seed:integer,engine:{enum:['wne-forms-v1','sculta@0.4.7']},units:exact('m'),
   sources:files({type:'string',maxLength:32768},{type:'string',maxLength:65536}),
   hashes:files(sha256,sha256),entry:exact('forms.pipe'),
   materials:dict(choice(color,tuple(color,num(0,100)),tuple(color,num(0,100),num(0,1))),150),

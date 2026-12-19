@@ -4,8 +4,10 @@ function limit(value,max,label){
   if(value>max)throw Error(label+' exceeds '+max)
 }
 
-export function checkForms(forms,bytes){
-  limit(bytes,16*1024*1024-1,'Pipe GLB bytes')
+export function checkForms(forms){
+  let bytes=0
+  for(const form of forms)for(const value of Object.values(form))bytes+=value.byteLength??0
+  limit(bytes,16*1024*1024,'Form buffer bytes')
   limit(forms.reduce((n,p)=>n+p.index.length/3,0),200000,'Pipe triangles')
 }
 
