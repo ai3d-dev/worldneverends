@@ -91,6 +91,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$COMMIT" =~ ^[a-f0-9]{40}$ ]]
+          node publish.mjs verify-player
           git --no-replace-objects -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
             push "https://github.com/$GITHUB_REPOSITORY.git" "$COMMIT:refs/heads/delivery"
       - name: Submit or update the authorized Astra Games listing

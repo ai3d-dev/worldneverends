@@ -1,6 +1,7 @@
 // Maintainer review and independent, fast-forward-only publication.
 // Trusted checkout, standard library only. All candidate files stay in Git.
 import {check} from './check-merge.mjs'
+import {verifyLivePlayer} from './reinflate.mjs'
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
@@ -29,7 +30,7 @@ function pushDelivery(commit){
   // A competing writer creates a sibling commit. Git rejects that push.
   git('push','origin',commit+':'+ref)
 }
-function advance(old,files,message,push=pushDelivery){
+async function advance(old,files,message,push=pushDelivery){
   const temp=mkdtempSync(join(tmpdir(),'wne-index-'))
   const update=(args,input)=>execFileSync('git',args,{input,env:{...process.env,GIT_INDEX_FILE:join(temp,'index')}}).toString().trim()
   try {
@@ -40,7 +41,7 @@ function advance(old,files,message,push=pushDelivery){
     }
     const tree=update(['write-tree'])
     const commit=text('commit-tree',tree,...(old?['-p',old]:[]),'-m',message)
-    push(commit)
+    await push(commit)
     return commit
   } finally {rmSync(temp,{recursive:true,force:true})}
 }
@@ -113,7 +114,10 @@ function refresh(old,index,coord,record,current,args) {
 }
 
 export function release(mode,rev,...args){
-  return releaseWith(pushDelivery,mode,rev,...args)
+  return releaseWith(async commit=>{
+    await verifyLivePlayer()
+    pushDelivery(commit)
+  },mode,rev,...args)
 }
 
 // The workflow verifies the receipt before the final push step receives its key.
@@ -222,7 +226,8 @@ async function releaseWith(push,mode,rev,...args) {
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const [mode,rev,...args]=process.argv.slice(2)
-  if(mode==='prepare-publish')console.log(await preparePublication(rev)??'')
+  if(mode==='verify-player')await verifyLivePlayer()
+  else if(mode==='prepare-publish')console.log(await preparePublication(rev)??'')
   else {
     const deliveryCommit=await release(mode,rev,...args)
     console.log(deliveryCommit)

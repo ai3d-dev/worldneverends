@@ -23,14 +23,13 @@ const limitBytes=2*1024*1024
 async function download(){
   assert.match(playerWorker.path,/^\/assets\/worker-[a-zA-Z0-9_-]{8}\.js$/)
   const response=await fetch('https://worldneverends.com'+playerWorker.path,{
-    credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)
+    credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)
   })
   assert.equal(response.status,200,'Pinned player worker unavailable')
   return response.body
 }
 
-async function playerBytes(){
-  const path=process.env.WNE_PLAYER_WORKER
+async function playerBytes(path){
   const stream=path?createReadStream(path):await download()
   const chunks=[]
   let size=0
@@ -44,6 +43,18 @@ async function playerBytes(){
   return bytes
 }
 
+// A retained worker may still download successfully after a viewer rollback.
+// Delivery always checks the live bytes, even on a host with an offline copy.
+export async function verifyLivePlayer(){
+  await playerBytes()
+  const response=await fetch('https://worldneverends.com/api/player',{
+    credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)
+  })
+  assert.equal(response.status,200,'Active player unavailable. Retry delivery after the rollout.')
+  const manifest=await response.json()
+  assert.deepEqual(manifest?.active,playerWorker,'Active player differs from this kit. Recover with the current verified kit.')
+}
+
 // A missing release asset or unavailable runner must not cause automated
 // publication to reject a creator's recipe as invalid.
 function unavailable(cause){
@@ -53,7 +64,7 @@ function unavailable(cause){
 }
 
 async function verifiedPlayer(){
-  const bytes=await playerBytes().catch(cause=>{throw unavailable(cause)})
+  const bytes=await playerBytes(process.env.WNE_PLAYER_WORKER).catch(cause=>{throw unavailable(cause)})
   return {engine,sha256:playerWorker.sha256,run(data){
     const permission=process.allowedNodeEnvironmentFlags.has('--permission')?'--permission':'--experimental-permission'
     let output
@@ -72,6 +83,19 @@ async function verifiedPlayer(){
   }}
 }
 
+// Numeric programs may intentionally collapse triangles at a pole or a
+// seam. Flag these in the review report without modifying authored indices.
+export function collapsedTriangles(position,index){
+  let count=0
+  for(let i=0;i<index.length;i+=3){
+    const a=3*index[i],b=3*index[i+1],c=3*index[i+2]
+    const x=position[b]-position[a],y=position[b+1]-position[a+1],z=position[b+2]-position[a+2]
+    const u=position[c]-position[a],v=position[c+1]-position[a+1],w=position[c+2]-position[a+2]
+    if(y*w===z*v&&z*u===x*w&&x*v===y*u)count++
+  }
+  return count
+}
+
 function inspect(part){
   const {name,position,normal,index,edges,faceMaterials,uv,tangent,color}=part
   const vertices=position.length/3, triangles=index.length/3
@@ -85,7 +109,9 @@ function inspect(part){
   const digest=createHash('sha256')
   for(const array of [position,normal,index,edges,faceMaterials,uv,tangent,color,
       ...Object.values(part.attributes??{}).map(a=>a.array)])if(array)digest.update(array)
-  return {name,vertices,triangles,edges:(edges?.length??0)/2,geometrySha256:digest.digest('hex')}
+  const zeroAreaTriangles=part.custom?collapsedTriangles(position,index):0
+  return {name,vertices,triangles,edges:(edges?.length??0)/2,geometrySha256:digest.digest('hex'),
+    ...(zeroAreaTriangles?{zeroAreaTriangles}:{})}
 }
 
 // Each version gets a fresh mesh budget. Build directly from the exact
