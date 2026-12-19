@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import test from 'node:test'
-import {runAstraGamesPublish} from './astra-games-publish.mjs'
+import {runAstraGamesPublish,verifyPublishedAtlasPlayback} from './astra-games-publish.mjs'
 
 const atlas='ai3d-dev/worldneverends',repo={id:1501158252,full_name:atlas,private:false}
 const github='https://api.github.com/repos/'+atlas,raw='https://raw.githubusercontent.com/'+atlas
@@ -11,13 +11,18 @@ const bot={id:botId,type:'Bot'},owner={id:ownerId,type:'User'}
 const sha=number=>number.toString(16).padStart(40,'0')
 const rev=sha(2),head=sha(3),delivery=sha(4),oldDelivery=sha(5),digest='c'.repeat(64)
 const marker='World-Never-Ends-Astra-Games: authorized-v1'
+const upsert='World-Never-Ends-Astra-Games: submit-or-update-v2'
+const upsertCommit=`Submit world at ${coord}\n\n${upsert}`
 const taggedCommit=`Submit world at ${coord}\n\n${marker}`
 const refUrl=`${github}/git/ref/heads/delivery`
 const worldApi=`${player}/api/worlds/${coord}?history=0`
+const deliveryApi=`${player}/api/atlas-delivery`
+const association=`${github}/commits/${rev}/pulls?per_page=100`
 
 function fixture({first=true,actor=bot,commitMessage=taggedCommit,verified=true,remote=[],title='Atlas world',
   description='Walk around',prHead=head,citation={ai:[{name:'OpenAI Codex',model:'gpt-6.3-astra'}]}}={}) {
-  const edits=[],submissions=[],reports=[],scheduledWaits=[],calls=[]
+  let time=0
+  const edits=[],submissions=[],reports=[],scheduledWaits=[],calls=[],authorized=[]
   const manifest=JSON.stringify({coord,title,description,citation})
   const manifestDigest=createHash('sha256').update(manifest).digest('hex')
   const record={rev,digest,blobs:{manifest:manifestDigest}}
@@ -31,11 +36,12 @@ function fixture({first=true,actor=bot,commitMessage=taggedCommit,verified=true,
     [`${raw}/${oldDelivery}/published/index.json`,()=>index(9,[])],
     [refUrl,()=>ref(delivery)],
     [`${github}/git/commits/${rev}`,()=>({sha:rev,parents:[{sha:sha(1)},{sha:head}]})],
-    [`${github}/commits/${rev}/pulls?per_page=100`,()=>[pr]],
+    [association,()=>[pr]],
     [`${github}/pulls/9`,()=>pr],
-    [`${github}/commits/${head}`,()=>({sha:head,author:bot,
+    [`${github}/commits/${head}`,()=>({sha:head,author:actor,
       commit:{verification:{verified,reason:verified?'valid':'unsigned'},message:commitMessage}})],
     [`${raw}/${rev}/worlds/-3/1/world.json`,()=>manifest],
+    [deliveryApi,()=>({mode:'r2',commit:delivery,generation:10})],
     [worldApi,()=>({coord,rev,digest})],
     [url,({method})=>{assert.equal(method,'HEAD');return new Response(null)}]
   ])
@@ -50,19 +56,32 @@ function fixture({first=true,actor=bot,commitMessage=taggedCommit,verified=true,
   }
   const client={async submissions(){return remote},async submit(value){submissions.push(value)},
     async edit(id,options){edits.push({id,...options})}}
-  return {submissions,edits,reports,scheduledWaits,calls,responses,site,ref,client,
+  return {submissions,edits,reports,scheduledWaits,calls,responses,site,ref,client,pr,authorized,request,now:()=>time,
     run:options=>runAstraGamesPublish({rev,botId,ownerId,client,request,report:message=>reports.push(message),
-      pause:async delay=>{scheduledWaits.push(delay)},...options})}
+      onAuthorized:async ()=>{authorized.push(rev)},pause:async delay=>{scheduledWaits.push(delay);time+=delay},now:()=>time,...options})}
 }
 
 test('an authorized first release submits the stable Atlas player link and skips a repeated run',async()=>{
   const remote=[],f=fixture({remote})
-  await f.run()
+  assert.deepEqual(await f.run(),{status:'success',message:'Astra Games: submitted for review'})
   assert.deepEqual(f.submissions,[url])
   remote.push({id:'1',url})
   await f.run()
   assert.deepEqual(f.submissions,[url])
   assert.deepEqual(f.edits,[])
+})
+
+test('a latest authorized upsert recovers a missing first listing without upgrading legacy update consent',async()=>{
+  const optedIn=fixture({first:false,commitMessage:upsertCommit})
+  const ownerRelease=fixture({first:false,actor:owner})
+  const updateOnly=fixture({first:false})
+  for(const f of [optedIn,ownerRelease]) {
+    assert.equal((await f.run()).status,'success')
+    assert.deepEqual(f.submissions,[url])
+    assert.deepEqual(f.authorized,[rev])
+  }
+  assert.deepEqual(await updateOnly.run(),{status:'skipped',message:'Astra Games: no matching listing'})
+  assert.deepEqual(updateOnly.submissions,[])
 })
 
 test('a prior pinned or encoded Atlas submission prevents a duplicate',async()=>{
@@ -87,14 +106,40 @@ test('an authorized revision edits only the existing stable listing with refresh
 
 test('requires exact provenance and eligible AI attribution on every published revision',async()=>{
   for(const options of [
-    {commitMessage:'No consent'}, {verified:false}, {prHead:sha(19)},
+    {commitMessage:'No consent'}, {verified:false},
     {actor:{id:42,type:'User'}}, {citation:{ai:[{name:'Other provider'}]}},
     {commitMessage:`${taggedCommit}\n\n${marker}`}
   ]) {
     const f=fixture({first:false,remote:[{id:'2',url}],...options})
-    await f.run()
+    assert.deepEqual(await f.run(),{status:'skipped',message:'Astra Games: not authorized'})
     assert.deepEqual(f.edits,[])
+    assert.deepEqual(f.authorized,[])
   }
+})
+
+test('retries signed consent when GitHub has not associated or finalized the exact pull request',async()=>{
+  const f=fixture({commitMessage:upsertCommit})
+  let queries=0
+  f.responses.set(association,()=>++queries<2?[]:[f.pr])
+  let pulls=0
+  f.responses.set(`${github}/pulls/9`,()=>++pulls===1?{...f.pr,merged:false}:f.pr)
+  assert.equal((await f.run()).status,'success')
+  assert.deepEqual(f.scheduledWaits,[1000,3000])
+  for(const overrides of [{prHead:sha(19)},{commitMessage:upsertCommit}]) {
+    const unresolved=fixture(overrides)
+    if(!overrides.prHead)unresolved.responses.set(association,()=>[])
+    await assert.rejects(unresolved.run(),/has not confirmed the exact Astra Games publication authorization/)
+    assert.deepEqual(unresolved.authorized,[])
+  }
+})
+
+test('a merge message hint only replaces lookup discovery and still verifies the merged pull request',async()=>{
+  const f=fixture({commitMessage:upsertCommit})
+  f.responses.set(`${github}/git/commits/${rev}`,()=>({
+    sha:rev,parents:[{sha:sha(1)},{sha:head}],message:'Publish checked Atlas submission #9'
+  }))
+  f.responses.delete(association)
+  assert.equal((await f.run()).status,'success')
 })
 
 test('waits within the release run for a just-published delivery commit and exact live playback',async()=>{
@@ -107,7 +152,20 @@ test('waits within the release run for a just-published delivery commit and exac
     return {coord,rev:plays===2?sha(1):rev,digest}
   })
   await f.run({deliveryCommit:delivery})
-  assert.deepEqual(f.scheduledWaits,[1000,1000,2500])
+  assert.deepEqual(f.scheduledWaits,[1000,1000,2000])
+  assert.deepEqual(f.submissions,[url])
+})
+
+test('waits through the R2 reconciliation interval before verifying the exact public world',async()=>{
+  const f=fixture()
+  f.responses.set(deliveryApi,()=>f.now()<300000?{mode:'r2',commit:oldDelivery,generation:9}:
+    {mode:'r2',commit:delivery,generation:10})
+  f.responses.set(worldApi,()=>{
+    assert(f.now()>=300000)
+    return {coord,rev,digest}
+  })
+  assert.equal((await f.run()).status,'success')
+  assert(f.now()>=300000&&f.now()<=330000)
   assert.deepEqual(f.submissions,[url])
 })
 
@@ -118,6 +176,58 @@ test('retries when the new delivery SHA is advertised before its index is served
   await f.run({deliveryCommit:delivery})
   assert.deepEqual(f.scheduledWaits,[1000])
   assert.deepEqual(f.submissions,[url])
+})
+
+test('waits up to fifteen seconds for the initial raw delivery index, without accepting other refs',async()=>{
+  const f=fixture(),indexUrl=`${raw}/${delivery}/published/index.json`,loaded=f.responses.get(indexUrl)
+  f.responses.set(indexUrl,()=>f.now()<12000?new Response(null,{status:503}):loaded())
+  await f.run({deliveryCommit:delivery})
+  assert.equal(f.now(),15000)
+  assert.deepEqual(f.submissions,[url])
+
+  const unavailable=fixture()
+  unavailable.responses.set(refUrl,()=>new Response(null,{status:502}))
+  await assert.rejects(unavailable.run(),/Atlas delivery is not available yet/)
+  assert.equal(unavailable.now(),15000)
+  assert.deepEqual(unavailable.authorized,[])
+})
+
+test('retries transient verifier network errors and GitHub responses without relaxing integrity checks',async()=>{
+  const f=fixture(),normalRef=f.responses.get(refUrl)
+  let refs=0,statuses=0,plays=0
+  f.responses.set(refUrl,()=>++refs===2?new Response(null,{status:429}):normalRef())
+  f.responses.set(deliveryApi,()=>{
+    if(++statuses===1)throw new DOMException('The operation timed out','TimeoutError')
+    return {mode:'r2',commit:delivery,generation:10}
+  })
+  f.responses.set(worldApi,()=>{
+    if(++plays===1)throw new TypeError('fetch failed')
+    if(plays===2)return new Response(null,{status:504})
+    return {coord,rev,digest}
+  })
+  assert.equal((await f.run()).status,'success')
+  assert.deepEqual(f.scheduledWaits,[1000,2000,4000])
+
+  const denied=fixture()
+  denied.responses.set(refUrl,()=>new Response(null,{status:401}))
+  await assert.rejects(denied.run(),/HTTP 401/)
+  assert.deepEqual(denied.scheduledWaits,[])
+  const invalid=fixture()
+  invalid.responses.set(refUrl,()=>invalid.ref('not-a-sha'))
+  await assert.rejects(invalid.run(),/Unable to verify the Atlas delivery ref/)
+  assert.deepEqual(invalid.scheduledWaits,[])
+  const corruptMirror=fixture()
+  corruptMirror.responses.set(deliveryApi,()=>({mode:'r2',commit:'not-a-sha',generation:10}))
+  await assert.rejects(corruptMirror.run(),/Invalid Atlas mirror status/)
+  assert.deepEqual(corruptMirror.scheduledWaits,[])
+})
+
+test('verifies a live exact head for a read-only production check',async()=>{
+  const f=fixture()
+  assert.deepEqual(await verifyPublishedAtlasPlayback({rev,request:f.request}),{coord,rev})
+  f.site.hidden=true
+  await assert.rejects(verifyPublishedAtlasPlayback({rev,request:f.request}),/exact live and visible head/)
+  assert.deepEqual(f.submissions,[])
 })
 
 test('will not edit a stale or hidden release, even if it changed after review lookup',async()=>{
@@ -133,9 +243,31 @@ test('fails visibly on release integrity, playback or provider errors',async()=>
   await assert.rejects(incorrect.run(),/Atlas manifest digest changed/)
   const unavailable=fixture()
   unavailable.responses.set(worldApi,()=>new Response(null,{status:404}))
-  await assert.rejects(unavailable.run(),/not yet playable/)
-  assert.deepEqual(unavailable.scheduledWaits,[1000,2500])
+  await assert.rejects(unavailable.run({liveWaitMs:2500}),/not yet playable/)
+  assert.deepEqual(unavailable.scheduledWaits,[1000,1500])
   const provider=fixture()
   provider.client.submit=async ()=>{throw Error('Provider rejected submission')}
   await assert.rejects(provider.run(),/Provider rejected submission/)
+})
+
+test('respects a short explicit provider throttle and reconciles an uncertain submit without replay',async()=>{
+  const limited=fixture()
+  let attempts=0
+  limited.client.submit=async ()=>{
+    if(++attempts===1)throw Object.assign(Error('retry later'),{status:429,retryAfter:2})
+    return {review:'in_review'}
+  }
+  assert.equal((await limited.run()).status,'success')
+  assert.deepEqual(limited.scheduledWaits,[2000])
+  assert.equal(attempts,2)
+
+  const remote=[],uncertain=fixture({remote})
+  const pageUrl='https://astra-games.ycombinator.com/g/example-1'
+  uncertain.client.submit=async value=>{
+    uncertain.submissions.push(value)
+    remote.push({url,id:'2',pageUrl,review:'listed'})
+    throw Object.assign(Error('response lost'),{uncertain:true})
+  }
+  assert.deepEqual(await uncertain.run(),{status:'success',message:'Astra Games: listed',pageUrl})
+  assert.deepEqual(uncertain.submissions,[url])
 })

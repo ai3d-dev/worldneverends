@@ -223,5 +223,14 @@ async function releaseWith(push,mode,rev,...args) {
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const [mode,rev,...args]=process.argv.slice(2)
   if(mode==='prepare-publish')console.log(await preparePublication(rev)??'')
-  else console.log(await release(mode,rev,...args))
+  else {
+    const deliveryCommit=await release(mode,rev,...args)
+    console.log(deliveryCommit)
+    if(mode==='publish'&&/^https:\/\/github\.com\/ai3d-dev\/worldneverends(?:\.git)?$/.test(text('remote','get-url','origin'))){
+      if(process.env.ASTRA_GAMES_TOKEN){
+        const {runConfiguredAstraRelease}=await import('./tools/astra-games-release.mjs')
+        await runConfiguredAstraRelease(rev,{deliveryCommit,report:message=>console.error(message)})
+      }else console.error('Atlas delivery succeeded. Use the existing publication workflow in sync mode for any authorized Astra Games listing.')
+    }
+  }
 }
