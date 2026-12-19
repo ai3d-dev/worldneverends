@@ -2,14 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
+import {cpSync,realpathSync,mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {fileURLToPath} from 'node:url'
+import {pathToFileURL} from 'node:url'
 import {unpack} from './recipe.mjs'
 import {digest} from './publish.mjs'
 
-const cli=fileURLToPath(new URL('./publish.mjs',import.meta.url))
 const file=name=>readFileSync(new URL('./examples/worlds/1/-1/'+name,import.meta.url))
 const manifest=file('world.json'),forms=file('forms.pipe')
 const recipe=await unpack('1,-1',manifest,forms)
@@ -62,7 +61,32 @@ function fixture(t,initial=manifest) {
   const accept=rev=>bare('fetch','--no-tags',repo,rev+':refs/heads/main')
   const delivery=()=>bare('rev-parse','refs/heads/delivery')
   const read=key=>run('git','--git-dir='+remote,'show','delivery:'+key)
-  const release=(...args)=>run(process.execPath,cli,...args).toString().trim()
+  // The trusted kit and synthetic service share a test pin. Keep every HTTP
+  // request inside the child, including tests of the real delivery command.
+  const kit=join(realpathSync(dir),'kit'),network=join(dir,'network.mjs')
+  mkdirSync(kit)
+  for(const name of ['publish.mjs','reinflate.mjs','recipe.mjs','check-merge.mjs','validate.mjs','engine','package.json'])
+    cpSync(new URL('./'+name,import.meta.url),join(kit,name),{recursive:true})
+  const playerWorker={path:'/assets/worker-12345678.js',sha256:sha('test worker')}
+  writeFileSync(join(kit,'kit.json'),JSON.stringify({playerWorker}))
+  env.WNE_PLAYER_WORKER=join(dir,'offline.js')
+  writeFileSync(env.WNE_PLAYER_WORKER,'test worker')
+  writeFileSync(network,`
+    import assert from 'node:assert/strict'
+    const pin=${JSON.stringify(playerWorker)},mode=process.env.TEST_DEPLOYMENT
+    globalThis.fetch=async(url,options)=>{
+      assert.equal(options.credentials,'omit')
+      assert.equal(options.cache,'no-store')
+      assert.equal(options.redirect,'error')
+      if(url==='https://worldneverends.com'+pin.path)
+        return new Response(mode==='changed'?'wrong bytes':'test worker')
+      assert.equal(url,'https://worldneverends.com/api/player')
+      if(mode==='missing')return new Response('',{status:404})
+      const old={path:'/assets/worker-old12345.js',sha256:'0'.repeat(64)}
+      return Response.json(mode==='rollback'?{active:old,retained:[pin]}:{active:pin,retained:[old]})
+    }`)
+  const deploy=mode=>{env.TEST_DEPLOYMENT=mode}
+  const release=(...args)=>run(process.execPath,'--import',pathToFileURL(network).href,join(kit,'publish.mjs'),...args).toString().trim()
   const review=(rev=merge,hash=expected)=>release('review',rev,hash,image)
   const reviewAuto=(rev=merge)=>release('review-auto',rev,expected,image)
   const publish=(rev=merge)=>release('publish',rev)
@@ -72,8 +96,29 @@ function fixture(t,initial=manifest) {
     writeFileSync(path,bytes)
     return release('refresh',merge,hash,previous,next,path)
   }
-  return {git,bare,base,head,merge,tree,original,commit,accept,delivery,read,review,reviewAuto,publish,prepare,refresh,repo}
+  return {deploy,release,git,bare,base,head,merge,tree,original,commit,accept,delivery,read,review,reviewAuto,publish,prepare,refresh,repo}
 }
+
+test('delivery stops on rollback, bad live bytes or missing player, then resumes with the same approval',t=>{
+  const f=fixture(t)
+  f.deploy('rollback')
+  const staged=f.review()
+  f.accept(f.merge)
+  assert.match(f.prepare(),/^[a-f0-9]{40}$/)
+  for(const [mode,error] of [['rollback',/Active player differs/],['changed',/worker digest mismatch/],['missing',/Active player unavailable/]]){
+    f.deploy(mode)
+    assert.throws(()=>f.release('verify-player'),error)
+    assert.throws(()=>f.publish(),error)
+    assert.equal(f.delivery(),staged)
+  }
+  f.deploy('current')
+  assert.equal(f.release('verify-player'),'')
+  const published=f.publish()
+  assert.notEqual(published,staged)
+  assert.equal(f.delivery(),published)
+  f.deploy('rollback')
+  assert.equal(f.publish(),published)
+})
 
 test('preparing delivery verifies the receipt and creates a commit without pushing',t=>{
   const f=fixture(t)
