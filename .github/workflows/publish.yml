@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
     paths: ['worlds/**']
+concurrency:
+  group: atlas-approved-publication
+  queue: max
 permissions:
   contents: read
 jobs:
@@ -27,8 +30,10 @@ jobs:
     needs: rebuild
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    environment: astra-games
     permissions:
       contents: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -66,3 +71,14 @@ jobs:
           [[ "$COMMIT" =~ ^[a-f0-9]{40}$ ]]
           git --no-replace-objects -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
             push "https://github.com/$GITHUB_REPOSITORY.git" "$COMMIT:refs/heads/delivery"
+      - name: Submit or update the authorized Astra Games listing
+        if: github.repository == 'ai3d-dev/worldneverends' && vars.WNE_ASTRA_GAMES == '1'
+        timeout-minutes: 2
+        env:
+          REV: ${{ github.sha }}
+          ATLAS_DELIVERY_COMMIT: ${{ steps.prepare.outputs.commit }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ASTRA_GAMES_TOKEN: ${{ secrets.ASTRA_GAMES_TOKEN }}
+          WNE_ATLAS_INTAKE_BOT_ID: ${{ vars.WNE_ATLAS_INTAKE_BOT_ID }}
+          WNE_ASTRA_GAMES_OWNER_ID: ${{ vars.WNE_ASTRA_GAMES_OWNER_ID }}
+        run: node tools/astra-games-publish.mjs "$REV"
