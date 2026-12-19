@@ -9,20 +9,38 @@ export const limit = 5242880
 export function worldPath(coord) {
   return 'worlds/'+coordinate(coord).replace(',','/')
 }
+function parseManifest(text){
+  // Parse syntax first. JSON.parse keeps only the last value for repeated
+  // names, so walk the original strings and object boundaries as well.
+  const data=JSON.parse(text)
+  const scopes=[]
+  for(const [token,name] of text.matchAll(/("(?:[^"\\]|\\.)*")\s*:?|[{}]/g)){
+    if(token==='{') scopes.push(new Set())
+    else if(token==='}') scopes.pop()
+    else if(token.endsWith(':')){
+      const keys=scopes.at(-1),key=JSON.parse(name)
+      if(keys.has(key)) throw Error('Duplicate manifest key')
+      keys.add(key)
+    }
+  }
+  return data
+}
 export async function unpack(coord,manifest,source,scene){
   if(manifest.length+source.length+(scene?.length??0)>limit) throw Error('Package too large')
   const decode=b=>new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(b)
-  const data=JSON.parse(decode(manifest))
+  const data=parseManifest(decode(manifest))
   if(data.coord!==coord||Object.hasOwn(data,'sources')) throw Error('Manifest/path mismatch or inline source')
   const sources={'forms.pipe':decode(source)}
   if(scene!==undefined) sources['scene.pipe']=decode(scene)
   return validate({...data,sources},{reviewed})
 }
 export async function local(coord,example=false){
-  if(example) process.chdir("examples")
-  const dir=worldPath(coord)
-  for(const path of ['worlds',dir.split('/').slice(0,2).join('/'),dir]){
+  const dir=(example?'examples/':'')+worldPath(coord)
+  let path=''
+  for(const segment of dir.split('/')){
+    path+=segment
     if(!(await lstat(path)).isDirectory()) throw Error('Expected a directory')
+    path+='/'
   }
   const files=(await readdir(dir)).sort()
   const hasScene=files.includes('scene.pipe')

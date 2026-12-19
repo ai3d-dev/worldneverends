@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {unpack,worldPath,basicFiles,filenames,limit} from './recipe.mjs'
 import {buildMesh} from './engine/mesh.js'
+import {checkForms,programBudget,placementBudget} from './engine/budgets.js'
 import {variation} from './engine/variants.js'
 import {validatePipe} from './engine/policy.js'
 import {exportMesh} from 'sculta-3d'
@@ -60,17 +61,18 @@ function inspect(part){
 
 // Each version is built separately. Only the reviewed Pipe inputs are shared.
 function reconstruct(recipe,inputs){
-  const programs=Object.entries(recipe.programs??{}).map(([name,source])=>({
-    name,...buildMesh(source,{seed:recipe.seed,inputs})
-  }))
+  const charge=programBudget()
+  const programs=Object.entries(recipe.programs??{}).map(([name,source])=>{
+    const mesh=buildMesh(source,{seed:recipe.seed,inputs})
+    charge(mesh)
+    return {name,...mesh}
+  })
   const parts=new Map([...inputs,...programs].map(p=>[p.name,p]))
-  let instanceTriangles=0
   for(const [name,material] of recipe.objects){
     assert(parts.has(name)&&Object.hasOwn(recipe.materials,material))
-    instanceTriangles+=parts.get(name).index.length/3
   }
   for(const p of programs)if(p.faceMaterials)assert(p.faceMaterials.every(i=>i<(recipe.slots?.[p.name]?.length??1)))
-  const summary={instances:recipe.objects.length,instanceTriangles,programs:programs.map(inspect)}
+  const summary={instances:recipe.objects.length,...placementBudget(recipe,parts),programs:programs.map(inspect)}
   return {parts,summary}
 }
 
@@ -89,6 +91,7 @@ export async function reinflate(rev,coord){
   const forms=recipe.sources['forms.pipe']
   const formGLB=await exportMesh(forms,'glb',{scene:true})
   const inputs=decode(formGLB)
+  checkForms(inputs,formGLB.byteLength)
   assert.deepEqual(inputs.map(p=>p.name).sort(),validatePipe(forms).sort())
   const {parts,summary}=reconstruct(recipe,inputs)
   const variants=Object.fromEntries(Object.entries(recipe.variants??{}).map(([id,{label}])=>{

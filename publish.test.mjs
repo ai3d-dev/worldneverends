@@ -203,8 +203,13 @@ test('refresh an earlier site head without moving the global publication cursor'
   const rev=f.commit(tree,f.merge,f.commit(tree,f.merge))
   f.review(rev,digest(await unpack('2,-1',second,forms)))
   f.accept(rev)
-  f.publish(rev)
+  const published=f.publish(rev)
   const before=JSON.parse(f.read(indexKey))
+  // A delayed retry for the first site must work even before any refresh.
+  assert.equal(f.publish(),published)
+  assert.equal(f.prepare(),'')
+  assert.equal(f.delivery(),published)
+  assert.deepEqual(JSON.parse(f.read(indexKey)),before)
   const bytes=alternate('test')
   const latest=f.refresh(bytes)
   before.generation++
@@ -220,6 +225,29 @@ test('a merged candidate without a receipt cannot publish',t=>{
   f.accept(f.merge)
   assert.throws(()=>f.publish(),/No approval/)
   assert.equal(f.bare('branch','--list','delivery'),'')
+})
+
+test('review requires the published parent revision even when a PR head has the same files',async t=>{
+  const f=fixture(t)
+  f.review()
+  f.accept(f.merge)
+  const published=f.publish()
+  const propose=async rev=>{
+    const coord='2,-1',parent={coord:recipe.coord,rev}
+    const bytes=Buffer.from(JSON.stringify({...JSON.parse(manifest),coord,parent}))
+    const tree=f.tree(bytes,join(f.repo,'worlds','2','-1'))
+    const merge=f.commit(tree,f.merge,f.commit(tree,f.merge))
+    const approved=digest(await unpack(coord,bytes,forms))
+    return {merge,review:()=>f.review(merge,approved)}
+  }
+  const stale=await propose(f.head)
+  assert.throws(stale.review,/Unpublished parent/)
+  assert.equal(f.delivery(),published)
+  const valid=await propose(f.merge)
+  valid.review()
+  f.accept(valid.merge)
+  f.publish(valid.merge)
+  assert.deepEqual(JSON.parse(f.read(indexKey)).sites[1].records[0].parent,{coord:recipe.coord,rev:f.merge})
 })
 
 test('approval cannot follow the same candidate onto a changed base',t=>{
