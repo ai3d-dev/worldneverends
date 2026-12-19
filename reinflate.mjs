@@ -64,7 +64,10 @@ async function verifiedPlayer(){
       ],{env:{},input:serialize({bytes,data}),maxBuffer:64*1024*1024,timeout:12000,killSignal:'SIGKILL'})
       output=deserialize(result)
     }catch(cause){throw unavailable(cause)}
-    if(output.error)throw Error(output.error)
+    if(output.error){
+      if(output.code==='input')throw Error(output.error)
+      throw unavailable(Error(output.error))
+    }
     return output
   }}
 }
