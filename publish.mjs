@@ -55,6 +55,11 @@ function project({rev,digest,miniatureDigest,title,description,credit,parent,edi
   return {rev,digest,miniatureDigest,title,description,credit,parent:parent&&{coord:parent.coord,rev:parent.rev},editPolicy,rights,
     ...(blobs?{blobs:{manifest:blobs.manifest,forms:blobs.forms,...(blobs.scene?{scene:blobs.scene}:{})}}:{})}
 }
+function requirePublishedParent(sites,parent){
+  if(!parent)return
+  const site=sites.find(s=>s.coord===parent.coord)
+  assert(site&&!site.hidden&&site.records.some(r=>r.rev===parent.rev),'Unpublished parent')
+}
 // The original approval stays immutable. Follow the derived image receipts
 // back to its exact WebP before accepting a retry or another refresh.
 function verifyRefreshes(old,coord,record,current) {
@@ -140,7 +145,17 @@ async function releaseWith(push,mode,rev,...args) {
   const manual=read(old,manualReceipt)
   const automatic=read(old,automaticReceipt)
   const decision={coord,base,head,tree:text('rev-parse',rev+'^{tree}'),digest:digest(recipe)}
+  const data=read(old,indexKey)
+  const prev=data?JSON.parse(data):{version:2,generation:0,sites:[],accepted:null}
+  assert(prev.version===2&&Number.isSafeInteger(prev.generation)&&prev.generation>=0)
+  // Re-project even older entries. No manifests, programs or Pipe in this index.
+  const sites=prev.sites.map(({coord,head,hidden,records})=>({coord,head,hidden,records:hidden?[]:records.map(project)}))
+  const site=sites.find(s=>s.coord===coord)
+  assert(!site?.hidden,'Reserved address')
   if(staging) {
+    // An ancestor can contain identical files without being a published parent.
+    // Catch that before writing a receipt and recheck at publication.
+    requirePublishedParent(sites,recipe.parent)
     const [expected,image]=args
     assert.equal(decision.digest,expected,'Reviewed digest mismatch')
     const bytes=readFileSync(image)
@@ -161,13 +176,6 @@ async function releaseWith(push,mode,rev,...args) {
   assert.deepEqual(approval,{...decision,miniatureDigest},'Review criteria changed')
   assert.match(miniatureDigest,sha256)
   assert.equal(webp(read(old,miniKey(miniatureDigest))),miniatureDigest)
-  const data=read(old,indexKey)
-  const prev=data?JSON.parse(data):{version:2,generation:0,sites:[],accepted:null}
-  assert(prev.version===2&&Number.isSafeInteger(prev.generation)&&prev.generation>=0)
-  // Re-project even older entries. No manifests, programs or Pipe in this index.
-  const sites=prev.sites.map(({coord,head,hidden,records})=>({coord,head,hidden,records:hidden?[]:records.map(project)}))
-  const site=sites.find(s=>s.coord===coord)
-  assert(!site?.hidden,'Reserved address')
   // Bind the exact already-validated blobs so the edge can check each file
   // before delivery without repeating schema and mesh validation per visitor.
   const dir=rev+':worlds/'+coord.replace(',','/')+'/'
@@ -175,7 +183,10 @@ async function releaseWith(push,mode,rev,...args) {
   if(recipe.hashes['scene.pipe'])blobs.scene=recipe.hashes['scene.pipe']
   const record=project({...recipe,rev,digest:decision.digest,miniatureDigest,blobs})
   const current=prev.sites.find(s=>s.coord===coord)?.records?.at(-1)
-  if(mode==='refresh'||(site?.head===rev&&current?.miniatureDigest!==miniatureDigest)){
+  // A different coordinate can advance the cursor while this site still
+  // points at the approved revision. Verify that head before a no-op retry.
+  const retry=site?.head===rev&&(prev.accepted!==rev||current?.miniatureDigest!==miniatureDigest)
+  if(mode==='refresh'||retry){
     assert(site?.head===rev&&current?.rev===rev,'Only the visible site head can be refreshed')
     assert(prev.generation>0&&history.slice(0,history.indexOf(rev)+1).includes(id(prev.accepted)),
       'Invalid publication cursor')
@@ -198,10 +209,7 @@ async function releaseWith(push,mode,rev,...args) {
     assert(text('rev-list','--first-parent',base).split('\n').includes(id(prev.accepted)),'Stale publication')
     assert(!text('log','--first-parent','--diff-merges=first-parent','--format=','--raw','--no-renames',prev.accepted+'..'+base,'--','worlds'),'Unpublished intermediate change')
   }else assert(!text('ls-tree',base,'--','worlds'),'Missing previous index')
-  if(recipe.parent) {
-    const p=sites.find(s=>s.coord===recipe.parent.coord)
-    assert(p&&!p.hidden&&p.records.some(r=>r.rev===recipe.parent.rev),'Unpublished parent')
-  }
+  requirePublishedParent(sites,recipe.parent)
   if(site){
     assert.equal(site.head,site.records.at(-1).rev)
     assert.deepEqual(site.records.at(-1).parent,record.parent)

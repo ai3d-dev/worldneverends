@@ -191,6 +191,8 @@ Optionally include scene.pipe for a reviewed full Sculta scene with groups, inst
 
 World submissions are open. Sign in with GitHub at [World Never Ends](https://worldneverends.com/), open your private preview, and choose **Draft → Submit to Atlas** or **Publish to Atlas**, depending on eligibility. Review the address, credits, rights and files before confirming. The submitted files become public on GitHub. The world appears in the Atlas once the checks and verified delivery succeed. See [review and publication](REVIEW.md).
 
+The [kit manifest](kit.json) keeps direct kit submission closed. For the browser workflow, `atlasSubmission` points to the live session endpoint. Check `capabilities.atlasSubmissions` there for current availability. Each submission still needs creator approval.
+
 <details>
 <summary>Submit a local recipe or review a contribution</summary>
 

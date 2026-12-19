@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,symlinkSync,unlinkSync,existsSync} from 'node:fs'
+import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmSync,symlinkSync,unlinkSync,existsSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {tmpdir} from 'node:os'
 import {resolve,join} from 'node:path'
 import {schema,coordinate,validate,validateCreation,hash} from './validate.mjs'
-import {unpack} from './recipe.mjs'
+import {local,unpack} from './recipe.mjs'
 import {presets,palettes} from './engine/styles.js'
 import {variation} from './engine/variants.js'
 import {digest} from './publish.mjs'
@@ -24,6 +24,26 @@ test('schema matches distribution and canonical addresses',()=>{
   assert.deepEqual(schema,JSON.parse(readFileSync('schema.json')))
   assert.equal(coordinate('0,-9007199254740991'),'0,-9007199254740991')
   for(const bad of ['01,1','1,-0','0,+1','0,0/..','1,2\n','9007199254740992,0']) assert.throws(()=>coordinate(bad))
+})
+test('reading examples does not change the working directory',async()=>{
+  const cwd=process.cwd()
+  try {
+    assert.deepEqual(await local('1,-1',true),data)
+    assert.equal(process.cwd(),cwd)
+    await assert.rejects(local('bad',true),/Invalid coordinate/)
+    assert.equal(process.cwd(),cwd)
+  } finally { process.chdir(cwd) }
+})
+test('manifest keys must be unique within each object after JSON decoding',async()=>{
+  const read=text=>unpack('1,-1',Buffer.from(text),source)
+  for(const text of [
+    world.toString().replace('{','{"title":"other",'),
+    world.toString().replace('"clay":','"cl\\u0061y" \n : "#ffffff","clay":'),
+    world.toString().replace('{','{"citation":{"ai":[{"name":"one","name":"two"}]},')
+  ]) await assert.rejects(read(text),/Duplicate/)
+  const manifest={...JSON.parse(world),description:'A "key": and {braces} with a \\ slash.',
+    citation:{ai:[{name:'one'},{name:'two'}]}}
+  assert.deepEqual(await read(JSON.stringify(manifest)),{...manifest,sources:data.sources})
 })
 test('citations allow public authors and named AI tools without changing the required credit',async()=>{
   const authors=['Workshop'], ai=[{name:'Assistant',model:'v1',role:'Scene revisions'}]
@@ -104,8 +124,9 @@ test('unsafe sources, missing geometry, upload and budget',async()=>{
   }
   await assert.rejects(unpack('1,-1',world,Buffer.from([255])))
 })
-test('inspect untrusted merges without running their tree and race two claims',async()=>{
+test('inspect untrusted merges without running their tree and race two claims',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'recipe-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
   const run=(cmd,...args)=>execFileSync(cmd,args,{cwd:dir,stdio:'pipe'}).toString().trim()
   const git=(...args)=>run('git',...args)
   git('init','-b','main')
@@ -168,11 +189,14 @@ test('inspect untrusted merges without running their tree and race two claims',a
     assert.notEqual(report.programs[0].geometrySha256,report.variants.restored.programs[0].geometrySha256)
     const invalid={...altered,variants:{invalid:{label:'Bad mesh',programs:{fin:'material(2); '+triangle}}}}
     assert.throws(()=>verify(invalid),/faceMaterials/)
+    const tooMany={label:'Expensive',programs:{fin:triangle+' for i in 0..1400 {tri(0,1,2);}'}}
+    assert.throws(()=>verify({...altered,objects:Array(1000).fill(altered.objects[0]),variants:{tooMany}}),
+      /Placement geometry/)
   }
 })
 test('kit pins the shipped validator and vocabulary',async()=>{
   const kit=JSON.parse(readFileSync('kit.json'))
-  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
+  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',budgets:'engine/budgets.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
     assert.equal(await hash(readFileSync(file,'utf8')),kit[name+'Sha256'])
 })
 
