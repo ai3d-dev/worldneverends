@@ -1,6 +1,21 @@
 {
   "version": 1,
   "submission": "closed",
+  "agent": {
+    "guide": "README.md#use-an-ai-agent",
+    "connect": "https://worldneverends.com/?studio=connect",
+    "mcp": "https://worldneverends.com/mcp",
+    "transport": "streamable-http",
+    "publicExample": {
+      "tool": "open_world",
+      "arguments": { "coord": "1,0", "variant": "restored" }
+    },
+    "privateDraft": {
+      "guide": "README.md#save-a-local-original-as-a-private-draft",
+      "tool": "save_draft",
+      "scope": "drafts:write"
+    }
+  },
   "atlasSubmission": {
     "url": "https://worldneverends.com/",
     "guide": "README.md#inherit-and-submit-a-world",

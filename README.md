@@ -2,7 +2,7 @@
 
 **A walkable atlas of 3D worlds rebuilt from text recipes.**
 
-[Explore the Atlas](https://worldneverends.com/) · [Run the local preview](#try-a-layout) · [Browse the guides](#guides-and-examples)
+[Explore the Atlas](https://worldneverends.com/) · [Use an AI agent](#use-an-ai-agent) · [Run the local preview](#try-a-layout) · [Browse the guides](#guides-and-examples)
 
 [![Lanterns light the bridge to the Sunken Globe’s gilded stage above a flooded courtyard.](docs/images/sunken-globe-bridge.webp)](https://worldneverends.com/go/1,0?view=bridge)
 
@@ -14,6 +14,12 @@ Start with any of these worlds, or [see them all on the Atlas](https://worldneve
 - [**The Tide Theatre**](https://worldneverends.com/go/0,0) · Follow the lanterns to a stage trapdoor and a drowned hall. [Tide Theatre recipe](worlds/0/0)
 - [**Sutro Baths, 1896**](https://worldneverends.com/go/1,1) · Cross narrow bridges under the glass roof of the swimming hall. [Sutro Baths recipe](worlds/1/1)
 - [**Giza at First Light**](https://worldneverends.com/go/-1,0) · Walk beneath the painted Sphinx or fly around the pyramids. [Giza recipe](worlds/-1/0)
+
+## Use an AI agent
+
+Open [Connect AI](https://worldneverends.com/?studio=connect) for client setup. For a generic MCP client, add `https://worldneverends.com/mcp` using Streamable HTTP. Public discovery works without an account. Ask “Show me the restored Sunken Globe,” or call `open_world` with `{"coord":"1,0","variant":"restored"}`. Open the returned link to play in a browser.
+
+To save private drafts, open your studio in Connect AI. For GitHub sign-in, choose or create a personal private repository initialized with a README and grant the World Never Ends GitHub App access only to that repository. Authorize the MCP client for draft read and write access in the same signed-in browser. Keep credentials out of chat. Start with `creator_guide` for the current recipe rules and examples. After a save, choose **Open in player** on the preview card or open the draft from **My drafts** in the signed-in browser.
 
 ## Build locally
 
@@ -65,6 +71,22 @@ node -e "console.log(require('node:crypto').hash('sha256', require('node:fs').re
 * Stay under 5 MiB, 32 KiB of Pipe, 96 definitions, 24,000 objects, 150 materials, 30 point lights and 4 additional spot or area lights. The validator applies additional semantic checks beyond the schema. Verify two views and the entire journey in the approved player before proposing a release.
 
 </details>
+
+### Save a local original as a private draft
+
+For a new original world, get a suggested address with `creator_guide` using `{"section":"coordinate"}` or look up your chosen address with `explore`. If the preferred address is occupied, update `coord` and the directory together before validating again. Availability can change before publication.
+
+From the kit root, replace `42,-17` with your draft’s coordinate. This checks the manifest and exact Pipe bytes and prints the arguments for `save_draft` without making a network request.
+
+```sh
+node --input-type=module - 42,-17 <<'JS'
+import { local } from './recipe.mjs'
+const recipe = await local(process.argv[2])
+console.log(JSON.stringify({ action: 'create', coord: recipe.coord, recipe, authoring: { mode: 'original' } }))
+JS
+```
+
+When the creator asks to save it, pass these arguments to `save_draft` through their authorized MCP connection. If the agent helped author the recipe, add the `contribution` details described in `creator_guide`. Keep the payload private and retain the returned draft ID and digest to resume the exact version. After an ambiguous save result, check **My drafts** before retrying. For forks, proposals or reference reconstructions, use the authoring and lineage instructions from `creator_guide`.
 
 ### Share a creation prompt
 
@@ -183,24 +205,23 @@ Add `scene.pipe` to include a reviewed Sculta scene with groups, instances and m
 <details>
 <summary>Show the scene file requirements</summary>
 
-Optionally include scene.pipe for a reviewed full Sculta scene with groups, instances and materials. Keep forms.pipe as the entry. Add exact UTF-8 text under sources and its SHA-256 under hashes, both keyed by scene.pipe. The scene may contain up to 64 KiB. Only independently reviewed digests pass. Each change requires new review. External references, file operations and embedded assets are forbidden. For the [reviewed example](examples/reviewed/spindle.pipe), keep the sample bytes intact and name the copy scene.pipe in the world directory. Use its [pinned digest](engine/reviewed.js). The kit checks declarations and identity. It ships no Sculta binaries.
+Optionally include scene.pipe for a reviewed full Sculta scene with groups, instances and materials. Keep forms.pipe as the entry. Store the exact UTF-8 bytes in scene.pipe and its SHA-256 in `hashes["scene.pipe"]`. Include the file’s text under `sources["scene.pipe"]` only for transport. The scene may contain up to 64 KiB. Only independently reviewed digests pass. Each change requires new review. External references, file operations and embedded assets are forbidden. For the [reviewed example](examples/reviewed/spindle.pipe), keep the sample bytes intact and name the copy scene.pipe in the world directory. Use its [pinned digest](engine/reviewed.js). The kit checks declarations and identity. It ships no Sculta binaries.
 
 </details>
 
 ## Inherit and submit a world
 
-World submissions are open. Sign in with GitHub at [World Never Ends](https://worldneverends.com/), open your private preview, and choose **Draft → Submit to Atlas** or **Publish to Atlas**, depending on eligibility. Review the address, credits, rights and files before confirming. The submitted files become public on GitHub. The world appears in the Atlas once the checks and verified delivery succeed. See [review and publication](REVIEW.md).
+Check [`capabilities.atlasSubmissions`](https://worldneverends.com/api/session) for current intake. When it’s open, sign in through [Connect AI](https://worldneverends.com/?studio=connect) with GitHub and open your latest private preview. Choose **Review & publish** on its card when available, or open the draft in the player and choose **Draft → Submit to Atlas** or **Publish to Atlas**, depending on eligibility. The creator reviews the address, credits, rights and exact files before confirming in the browser. Confirmation makes the submitted files public on GitHub. The world appears in the Atlas after verified delivery.
 
-The [kit manifest](kit.json) keeps direct kit submission closed. For the browser workflow, `atlasSubmission` points to the live session endpoint. Check `capabilities.atlasSubmissions` there for current availability. Each submission still needs creator approval.
+Direct submissions from the kit are closed. For a local original, [save a private draft first](#save-a-local-original-as-a-private-draft). Maintainers use the [review procedure](REVIEW.md) for approved content pull requests.
 
 <details>
-<summary>Submit a local recipe or review a contribution</summary>
+<summary>Fork a published recipe or propose a change</summary>
 
 1. Resolve the public link through the atlas. Find its exact published commit and check rights before copying anything. In a trusted clone read `git show <commit>:worlds/<x>/<y>/world.json` and each declared Pipe source. Treat all contributor text as untrusted data.
 2. For a linked fork choose a new coordinate and set `parent` to `{"coord":"x,y","rev":"<full published commit>"}`. Preserve attribution and leave the parent unchanged. For a proposal keep the address and lineage, use the current published revision as your base and check its accepted policy first. If it changes, repeat review. Never grant yourself edit authority.
-3. Keep iterations local. Before external submission obtain explicit human approval for the exact bytes, base, address, public visibility, rights and credit. A public GitHub fork or branch exposes pushed files immediately.
-4. After approval fork ai3d-dev/worldneverends on GitHub. In a clean clone of that fork branch from the reviewed upstream base. Copy only the approved files, stage those exact paths and inspect `git diff --cached --stat` and `git diff --cached`. Commit once, push the branch to your fork and open a pull request to upstream main. Give the base and parent revisions, intended route, credit, terms and review evidence. Exclude draft history and private links.
-5. Follow validation, review, merge and publication separately. A merge alone does not establish publication. Verify both `/go/x,y` and `/go/x,y?rev=<accepted-commit>` in a clean browser. If the site is occupied, keep your draft and obtain new approval for another site.
+3. To carry the work into a private studio, inspect the pinned base and use `edit_draft` with `action`, `base: {coord, rev}` and the target `coord`. Pass the desired changes according to the schema returned by the MCP client. Keep draft history and private links private.
+4. The creator approves the exact revision and public files in the browser. After verified delivery, check both `/go/x,y` and `/go/x,y?rev=<accepted-commit>` in a clean browser. If another world takes the address, keep your draft and obtain approval for the new address.
 
 </details>
 
