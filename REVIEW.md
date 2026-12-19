@@ -31,6 +31,10 @@ Use a two-parent merge commit at that exact head, with no base change. The main 
 
 If a job fails, rerun after resolving the cause. For manual recovery, fetch main and delivery into an isolated trusted checkout, repeat verification against the actual merge and run `node publish.mjs publish "$ACCEPTED_SHA"`. Retry in first-parent order. Concurrent writes cannot overwrite each other. Already published heads are idempotent. Older revisions stay in each site's records. A hidden site reserves the coordinate and exposes no records to the player. Removing public access does not erase Git history.
 
+The existing publish job also submits an eligible, authorized new world to Astra Games after its delivery and live player resolve the approved revision. It sends the stable public player link, which follows future Atlas revisions. An authorized revision updates the title and description of the existing listing for that stable link. To retry an Astra step after a provider failure, rerun the same publication job while that revision is still the live head. The hook checks the account's listings first and reuses the existing entry.
+
+On the canonical repository, the main-only `astra-games` environment holds the Astra Games bearer token. Set `ASTRA_GAMES_TOKEN` there, set the numeric `WNE_ATLAS_INTAKE_BOT_ID` and `WNE_ASTRA_GAMES_OWNER_ID` repository variables, and use `WNE_ASTRA_GAMES=1` to enable the final publish step. [Astra Games agent credentials](https://astra-games.ycombinator.com/agents/token) expire after 90 days. The independent Atlas delivery identity and app deployment use their existing credentials.
+
 ## Automated publication receipts
 
 Eligible creator-approved new worlds may use the independent Atlas automation when intake is open. It uses a trusted checkout to check the exact candidate and render its miniature before merging. To stage an automated receipt, the isolated release job runs:
