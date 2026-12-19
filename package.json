@@ -10,8 +10,5 @@
     "test": "node --test",
     "validate": "node cli.mjs validate",
     "preview": "node cli.mjs preview"
-  },
-  "dependencies": {
-    "sculta-3d": "0.4.7"
   }
 }

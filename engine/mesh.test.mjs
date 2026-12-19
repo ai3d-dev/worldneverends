@@ -19,7 +19,7 @@ test('canopy executes as documented with seeded deformation, topology and attrib
   assert.deepEqual(a,buildMesh(canopy,{seed:42}))
   assert.notDeepEqual(a.position,buildMesh(canopy,{seed:43}).position)
 })
-test('read-only Sculta part inputs and computed output topology',()=>{
+test('read-only WNE Forms part inputs and computed output topology',()=>{
   assert.deepEqual(checkMesh(twist),{inputs:['box']})
   const a=buildMesh(twist,{inputs:[part]})
   assert.equal(a.position[3],Math.fround(Math.cos(1.2)))

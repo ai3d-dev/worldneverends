@@ -22,9 +22,10 @@ test('combined mesh work, vertices, triangles, edges and output bytes are bounde
     for(let i=0;i<4;i++)charge(part({[field]:max/4}))
     assert.throws(()=>charge(part({[field]:1})),label)
   }
-  checkForms([part({triangles:200000})],16*1024*1024-1)
-  assert.throws(()=>checkForms([],16*1024*1024),/Pipe GLB/)
-  assert.throws(()=>checkForms([part({triangles:199999}),part({triangles:2})],10),/Pipe triangles/)
+  const maximum={...part({triangles:200000}),normal:{byteLength:16*1024*1024}}
+  checkForms([maximum])
+  assert.throws(()=>checkForms([maximum,{...part(),color:{byteLength:1}}]),/Form buffer bytes/)
+  assert.throws(()=>checkForms([part({triangles:199999}),part({triangles:2})]),/Pipe triangles/)
 })
 
 test('all placed triangles, edges, unindexed vertices and drawing groups count',()=>{

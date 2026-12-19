@@ -32,7 +32,6 @@ jobs:
             echo 'kit-change=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          npm ci --ignore-scripts --no-audit
           timeout 60 node --max-old-space-size=256 verify.mjs "$BASE" "$HEAD_SHA" "$MERGE"
   kit:
     needs: check
@@ -45,6 +44,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Test recipe-kit code and publisher
+        env:
+          WNE_VERIFY_PLAYER: '1'
         run: |
-          npm ci --ignore-scripts --no-audit
           npm test

@@ -36,9 +36,9 @@ for i in 0..count() {
 
 The result has 637 vertices, 1,152 triangles and 48 explicit edges. No tessellation routine is built into the language. The author decides which vertices connect, the winding and seams. General attributes and explicit edges are data for tools and renderers. They do not automatically produce a shader or line overlay.
 
-## Reading Sculta
+## Reading WNE Forms
 
-This example transforms the positions and copies the topology of a named Sculta part `box`. The buffers are already in Y-up metres. Avoid applying a second coordinate conversion.
+This example transforms the positions and copies the topology of a named WNE Forms part `box`. The buffers are already in Y-up metres. Avoid applying a second coordinate conversion.
 
 ```mesh
 for i in 0..nv(box) {
@@ -69,12 +69,12 @@ Use `nv(part)` for vertex count, `ni(part)` for index count, `idx(part,i)` for o
 
 ## Integration and limits
 
-Use `checkMesh(source)` for static syntax, scope and call checks. It returns `{inputs}` containing referenced part names. Use `buildMesh(source,{seed,inputs})` in a disposable worker with an external timeout. Pass an array of named Sculta parts with position, index and optional normal buffers. The function returns Float32 position and normal arrays, Uint32 triangle indices under index, optional per-triangle Uint8 slot indices under faceMaterials, optional UVs under uv, RGB under color, Uint32 pairs under edges, custom attributes as `{name:{size,array}}`, and fuel used. A static pass cannot prove a program will finish within its budget.
+Use `checkMesh(source)` for static syntax, scope and call checks. It returns `{inputs}` containing referenced part names. Use `buildMesh(source,{seed,inputs})` in a disposable worker with an external timeout. Pass an array of named WNE Forms parts with position, index and optional normal buffers. The function returns Float32 position and normal arrays, Uint32 triangle indices under index, optional per-triangle Uint8 slot indices under faceMaterials, optional UVs under uv, RGB under color, Uint32 pairs under edges, custom attributes as `{name:{size,array}}`, and fuel used. A static pass cannot prove a program will finish within its budget.
 
 Per program, the interpreter caps ASCII source at 131,072 bytes, tokens at 32,768, syntactic nesting and function calls at depth 32, runtime expressions at depth 128, cumulative scratch at 65,536 numbers, and work at 5,000,000 fuel units. Expressions, statements, loop iterations and scratch allocations consume fuel. Noise costs 15 additional units. Numeric results must be finite with magnitude at most 10¹². Position components must stay within ±10,000 metres. Output is bounded at 100,000 vertices, 180,000 triangles, 100,000 edges and eight custom components per vertex.
 
 The [reconstruction checks](engine/budgets.js) run for the base world and every variant. Run the [recovery command](README.md#recover-a-published-revision) on the exact commit. Static validation alone cannot count the generated geometry.
 
-- Combined mesh programs may use up to 12,000,000 fuel units, 250,000 vertices, 320,000 triangles, 120,000 edges and 24 MiB of output buffers. Pipe forms have a separate limit of 200,000 triangles and must fit in a GLB smaller than 16 MiB.
+- Combined mesh programs may use up to 12,000,000 fuel units, 250,000 vertices, 320,000 triangles, 120,000 edges and 24 MiB of output buffers. Pipe forms have separate limits of 200,000 triangles and 16 MiB of geometry buffers.
 - Keep `geometryCost` at or below 1,400,000. It counts triangles, explicit edges and vertices of meshes without faces for every placement, plus built-in character geometry. Skins have a separate combined limit of 65,536 vertices.
 - Keep `drawGroups` at or below 320. Each shape and material pair counts once. Each skin counts separately, and built-in characters share their body groups. Line and point batches are limited to 192 placements each. Check the intended style in the player as surface overrides can combine batches.

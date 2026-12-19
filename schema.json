@@ -191,7 +191,10 @@
       "maximum": 9007199254740991
     },
     "engine": {
-      "const": "sculta@0.4.7"
+      "enum": [
+        "wne-forms-v1",
+        "sculta@0.4.7"
+      ]
     },
     "units": {
       "const": "m"

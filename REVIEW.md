@@ -6,12 +6,11 @@ Only reviewed content belongs in public Git. Never upload a private draft or its
 
 Use a trusted copy of the kit from the current main branch. Protect main, delivery and workflow definitions from contributor writes, require current review on main and dismiss stale approvals. Never accept unrelated paths. A maintainer merges manually reviewed pull requests. A PR can propose changes to its own workflow, so independently repeat verification with trusted tooling. The read-only preflight checks out the base and reads the synthetic merge as Git data. No PR code, writes, uploads or deployment secrets are needed. Use disposable runners with resource limits. The static validator and reconstruction check do not replace isolation, traversal, visual and rights review.
 
-For an approved PR, fetch the current synthetic merge and verify its exact parents. Use full lowercase Git IDs. Run reconstruction on an isolated read-only runner with Node 22+ and the pinned lockfile.
+For an approved PR, fetch the current synthetic merge and verify its exact parents. Use full lowercase Git IDs. Run reconstruction on an isolated read-only runner with Node 22+ and the worker pinned by the trusted base in [kit.json](kit.json).
 
 ```sh
 git fetch origin refs/pull/NUMBER/merge
 MERGE=$(git rev-parse FETCH_HEAD)
-npm ci --ignore-scripts
 node verify.mjs "$BASE" "$HEAD_SHA" "$MERGE"
 ```
 
@@ -59,4 +58,8 @@ A single fast-forward adds the image by digest and a receipt at `approved/miniat
 
 ## Storage and distribution
 
-Git history on main contains the reconstructible packages. The delivery branch holds review receipts, derived WebP images and a metadata-only index. Never place compiled geometry, player code, credentials or draft records in delivery. No R2 account is needed for recovery. A local reconstruction installs the upstream [Sculta v0.4.7](https://github.com/wrong-nebula/sculta/tree/72f85d57e766fcaab7cf7d23e638c77cd653566a) package, which declares GPL-3.0-or-later. Its WASM digest is verified before reconstruction. This kit does not redistribute that binary or grant additional reuse rights.
+Git history on main contains the reconstructible packages. The delivery branch holds review receipts, derived WebP images and a metadata-only index. Never place compiled geometry, player code, credentials or draft records in delivery. No R2 account is needed for recovery. Publication of a recipe does not grant additional reuse rights.
+
+The preflight and post-merge checks use the same WNE Forms v1 worker as the browser player. The trusted kit fetches the pinned asset from worldneverends.com without credentials or redirects. It checks its SHA-256 before passing any recipe data to a new local child process for each version. The child has a time and heap limit and no inherited credentials. Run these checks on disposable isolated hosts. Keep any offline copy outside the repository and point `WNE_PLAYER_WORKER` at its absolute path. The same digest check applies.
+
+For a player update, verify the released asset bytes against the independently reviewed build. Keep the previous pinned asset available until every verifier has moved. Update the worker path and SHA-256 together in a separate kit-only review. Run `WNE_VERIFY_PLAYER=1 npm test`, rebuild accepted revisions and variants, and compare the named views before promoting the new pin. If the asset is unavailable or its digest changes, restore the reviewed bytes or complete a new review. Never skip reconstruction to publish a world.

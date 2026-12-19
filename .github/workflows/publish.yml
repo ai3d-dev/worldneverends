@@ -24,7 +24,6 @@ jobs:
           REV: ${{ github.sha }}
         run: |
           set -eu
-          npm ci --ignore-scripts --no-audit
           timeout 60 node --max-old-space-size=256 verify.mjs "$BASE" "$(git rev-parse "$REV^2")" "$REV"
   publish:
     needs: rebuild

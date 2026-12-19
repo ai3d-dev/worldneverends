@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmSync,symlinkSync,unlinkSync,existsSync} from 'node:fs'
+import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmSync,symlinkSync,unlinkSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {tmpdir} from 'node:os'
 import {resolve,join} from 'node:path'
@@ -9,6 +9,7 @@ import {local,unpack} from './recipe.mjs'
 import {presets,palettes} from './engine/styles.js'
 import {variation} from './engine/variants.js'
 import {digest} from './publish.mjs'
+import {reinflate} from './reinflate.mjs'
 
 const example='examples/worlds/1/-1/'
 const world=readFileSync(example+'world.json')
@@ -24,6 +25,19 @@ test('schema matches distribution and canonical addresses',()=>{
   assert.deepEqual(schema,JSON.parse(readFileSync('schema.json')))
   assert.equal(coordinate('0,-9007199254740991'),'0,-9007199254740991')
   for(const bad of ['01,1','1,-0','0,+1','0,0/..','1,2\n','9007199254740992,0']) assert.throws(()=>coordinate(bad))
+})
+test('new and legacy engine labels retain separate recipe identities',async()=>{
+  const kit=JSON.parse(readFileSync('kit.json'))
+  assert.equal(data.engine,'wne-forms-v1')
+  assert.equal(kit.engine,data.engine)
+  assert.match(kit.playerWorker.path,/^\/assets\/worker-[a-zA-Z0-9_-]{8}\.js$/)
+  assert.match(kit.playerWorker.sha256,/^[a-f0-9]{64}$/)
+  const legacy={...data,engine:'sculta@0.4.7'}
+  const before=digest(legacy)
+  assert.equal(digest(await validate(legacy)),before)
+  assert.notEqual(before,digest(data))
+  assert.deepEqual(legacy.hashes,data.hashes)
+  await assert.rejects(validate({...data,engine:'wne-forms-v2'}),/engine/)
 })
 test('reading examples does not change the working directory',async()=>{
   const cwd=process.cwd()
@@ -127,7 +141,9 @@ test('unsafe sources, missing geometry, upload and budget',async()=>{
 test('inspect untrusted merges without running their tree and race two claims',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'recipe-'))
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
-  const run=(cmd,...args)=>execFileSync(cmd,args,{cwd:dir,stdio:'pipe'}).toString().trim()
+  const env={...process.env}
+  if(env.WNE_PLAYER_WORKER)env.WNE_PLAYER_WORKER=resolve(env.WNE_PLAYER_WORKER)
+  const run=(cmd,...args)=>execFileSync(cmd,args,{cwd:dir,stdio:'pipe',env}).toString().trim()
   const git=(...args)=>run('git',...args)
   git('init','-b','main')
   git('config','user.name','Kit test')
@@ -166,7 +182,7 @@ test('inspect untrusted merges without running their tree and race two claims',a
   }))
   const spindle=readFileSync('examples/reviewed/spindle.pipe','utf8')
   const hashes={...data.hashes,'scene.pipe':await hash(spindle)}
-  claim(root,'reviewed scene',{hashes},folder=>writeFileSync(join(folder,'scene.pipe'),spindle))
+  const reviewed=claim(root,'reviewed scene',{hashes},folder=>writeFileSync(join(folder,'scene.pipe'),spindle))
   assert.throws(()=>claim(root,'mismatched scene',{hashes},folder=>writeFileSync(join(folder,'scene.pipe'),spindle+' ')))
   const opened=claim(root,'open',{editPolicy:'open'})
   claim(opened.merge,'accepted',{editPolicy:'open'})
@@ -177,22 +193,58 @@ test('inspect untrusted merges without running their tree and race two claims',a
   claim(shared.merge,'same prompt',{editPolicy:'open',creation})
   assert.throws(()=>claim(shared.merge,'removed prompt',{editPolicy:'open'}))
   assert.throws(()=>claim(shared.merge,'changed prompt',{editPolicy:'open',creation:{prompt:'Make a lake.'}}))
-  // Full verification is available after installing the pinned geometry dependency.
-  if(existsSync('node_modules/sculta-3d')){
-    const verify=changes=>{
-      const {head,merge}=claim(root,'variants',changes)
-      return JSON.parse(run('node',resolve('verify.mjs'),root,head,merge))
+  // Even offline, a local override must never bypass byte verification.
+  const command=resolve('verify.mjs')
+  assert.throws(()=>execFileSync(process.execPath,[command,root,first.head,first.merge],{
+    cwd:dir,stdio:'pipe',env:{...process.env,WNE_PLAYER_WORKER:resolve('engine/policy.js')}
+  }),/Player worker digest mismatch/)
+  const cwd=process.cwd(), localWorker=process.env.WNE_PLAYER_WORKER
+  const {playerWorker}=JSON.parse(readFileSync('kit.json'))
+  try{
+    process.chdir(dir)
+    delete process.env.WNE_PLAYER_WORKER
+    for(const [response,expected] of [
+      [new Response('unavailable',{status:503}),/Pinned player worker unavailable/],
+      [new Response('unexpected code'),/Player worker digest mismatch/],
+      [new Response(new Uint8Array(2*1024*1024+1)),/Oversized player worker/]
+    ]){
+      const request=t.mock.method(globalThis,'fetch',async(url,options)=>{
+        assert.equal(url,'https://worldneverends.com'+playerWorker.path)
+        assert.equal(options.credentials,'omit')
+        assert.equal(options.redirect,'error')
+        assert.equal(options.body,undefined)
+        return response
+      })
+      await assert.rejects(reinflate(first.merge,data.coord),error=>
+        error.code==='WNE_PLAYER_UNAVAILABLE'&&expected.test(error.cause.message))
+      request.mock.restore()
     }
-    const report=verify(altered)
-    assert.equal(report.instanceTriangles,1)
-    assert.equal(report.variants.restored.instanceTriangles,2)
-    assert.notEqual(report.programs[0].geometrySha256,report.variants.restored.programs[0].geometrySha256)
-    const invalid={...altered,variants:{invalid:{label:'Bad mesh',programs:{fin:'material(2); '+triangle}}}}
-    assert.throws(()=>verify(invalid),/faceMaterials/)
-    const tooMany={label:'Expensive',programs:{fin:triangle+' for i in 0..1400 {tri(0,1,2);}'}}
-    assert.throws(()=>verify({...altered,objects:Array(1000).fill(altered.objects[0]),variants:{tooMany}}),
-      /Placement geometry/)
+  } finally {
+    process.chdir(cwd)
+    if(localWorker!==undefined)process.env.WNE_PLAYER_WORKER=localWorker
   }
+  if(!process.env.WNE_PLAYER_WORKER&&process.env.WNE_VERIFY_PLAYER!=='1')return
+  const verify=changes=>{
+    const {head,merge}=claim(root,'variants',changes)
+    return JSON.parse(run('node',command,root,head,merge))
+  }
+  const scene=JSON.parse(run('node',command,root,reviewed.head,reviewed.merge))
+  assert.deepEqual(scene.scene.map(p=>p.triangles),[2304,504,72])
+  const legacy=verify({engine:'sculta@0.4.7'})
+  assert.equal(legacy.engine,'wne-forms-v1')
+  assert.equal(legacy.declaredEngine,'sculta@0.4.7')
+  assert.equal(legacy.files['forms.pipe'],data.hashes['forms.pipe'])
+  const report=verify(altered)
+  assert.equal(report.workerSha256,JSON.parse(readFileSync('kit.json')).playerWorker.sha256)
+  assert.deepEqual(report.forms,legacy.forms)
+  assert.equal(report.instanceTriangles,1)
+  assert.equal(report.variants.restored.instanceTriangles,2)
+  assert.notEqual(report.programs[0].geometrySha256,report.variants.restored.programs[0].geometrySha256)
+  const invalid={...altered,variants:{invalid:{label:'Bad mesh',programs:{fin:'material(2); '+triangle}}}}
+  assert.throws(()=>verify(invalid),/faceMaterials/)
+  const tooMany={label:'Expensive',programs:{fin:triangle+' for i in 0..1400 {tri(0,1,2);}'}}
+  assert.throws(()=>verify({...altered,objects:Array(1000).fill(altered.objects[0]),variants:{tooMany}}),
+    /Placement geometry/)
 })
 test('kit pins the shipped validator and vocabulary',async()=>{
   const kit=JSON.parse(readFileSync('kit.json'))

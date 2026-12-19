@@ -23,7 +23,7 @@ To save private drafts, open your studio in Connect AI. For GitHub sign-in, choo
 
 ## Build locally
 
-Use **Git and Node.js 22 or later**. The validator and wireframe preview run without installing dependencies.
+Use **Git and Node.js 22 or later**. The validator, wireframe preview and unit tests run offline without installing dependencies. [Rebuilding published geometry](#recover-a-published-revision) uses the exact browser player worker pinned in this kit.
 
 ### Try a layout
 
@@ -43,7 +43,7 @@ The preview shows object bounds and one standing box per [character](CHARACTERS.
 ### Create a recipe
 
 1. Pick an unused coordinate for your local draft. Use the [Sun Dial files](examples/worlds/1/-1) as a reference.
-2. Add `world.json` and `forms.pipe` under `worlds/<x>/<y>/`. The manifest describes placements, views, materials and credits. The Pipe file defines the shapes. Match the manifest’s `coord` to the directory and record the exact Pipe file’s SHA-256 digest in `hashes["forms.pipe"]`.
+2. Add `world.json` and `forms.pipe` under `worlds/<x>/<y>/`. For a new draft use `"engine": "wne-forms-v1"`. The manifest describes placements, views, materials and credits. The Pipe file defines the shapes. Match the manifest’s `coord` to the directory and record the exact Pipe file’s SHA-256 digest in `hashes["forms.pipe"]`.
 3. Validate your draft and open its preview. Replace `42,-17` with your coordinate in both commands.
 
 ```sh
@@ -65,7 +65,7 @@ node -e "console.log(require('node:crypto').hash('sha256', require('node:fs').re
 * Keep the required `credit` line. For a more detailed attribution, add an optional `citation` with `authors` (1–16 public names), `ai` (1–8 tools) or both. Each AI contribution needs a tool `name` and may include its `model`, `role` and `totalTokens`. Limit names and models to 120 characters each and roles to 200. Add the publication `year` as an integer from 1000 to 9999 when known. An example is `"citation":{"authors":["WorldNeverEnds"],"ai":[{"name":"OpenAI Codex","role":"Procedural scene generation and revisions"}],"year":2026}`. Changing a published citation requires owner approval.
 
   Use the exact model identifier or name reported by the authoring client or confirmed by the creator, including the version and variant. Leave `model` out when the exact model is unknown. For `totalTokens`, use the provider-reported input plus output token count for that contribution as a positive integer. Count each contribution once. Leave `totalTokens` out when the count is unknown or when only estimates or overlapping totals are available.
-* Begin forms.pipe with `units("mm")`. Use [reviewed lines](engine/library.js) verbatim or define named shapes. Use literal box, cyl, cone, sphere, torus, sheet, loft, extrude2d, revolve, sweep or tube geometry. A sweep or tube can follow a Bézier or NURBS path. Each line permits up to nine edits including at most three move, rot or scale transforms. Apply smooth, flat, unwrap, tangents or vcolor for finish. One supported topology edit per shape can bevel, subdivide, deform or combine solids. See [the allowlist](engine/policy.js) for literal limits. No imports, uploads, host scripts or external assets. Each name must be unique.
+* Begin forms.pipe with `units("mm")`. Use [reviewed lines](engine/library.js) verbatim or define named shapes. Use literal box, cyl, cone, sphere, torus, sheet, loft, extrude2d, revolve, sweep or tube geometry. A sweep or tube can follow a Bézier or NURBS path. Each line permits up to nine edits including at most three move, rot or scale transforms. For boxes, start with at most one supported bevel, subdivision, deformation or Boolean operation. Apply smooth, flat, unwrap(), tangents() or vcolor for finish. See [the allowlist](engine/policy.js) for literal limits. No imports, uploads, host scripts or external assets. Each name must be unique.
 * Place exported geometry in Y-up metres. A 1000 mm cube becomes a unit cube. The object tuple is `[shape,material,x,y,z,scaleX,scaleY,scaleZ]` with optional XYZ Euler radians appended together. Use unit-size geometry centred on the origin when supplying full dimensions as scales. Materials are #RRGGBB strings or `[color,emission,opacity?]`. Lights use `[x,y,z,color,intensity,distance]`. Animate with `[objectIndex,"spin" or "bob",speed,amount]` using a zero-based index.
 * Choose walk or fly. Spawn uses `[x,feetY,z,yaw,pitch]`. Named views substitute eye height. Look toward −Z at zero yaw, positive left and pitch up. Floors are `[x,z,width,depth,y]` or use two heights from −Z to +Z for ramps. Walls are `[x,z,width,depth,minY,maxY,yaw?]`. Centre the miniature with `[x,y,z,viewWidth,azimuth,elevation]` measured from +Z toward +X, then up. Use radians.
 * Stay under 5 MiB, 32 KiB of Pipe, 96 definitions, 24,000 objects, 150 materials, 30 point lights and 4 additional spot or area lights. The validator applies additional semantic checks beyond the schema. Verify two views and the entire journey in the approved player before proposing a release.
@@ -198,14 +198,14 @@ Expect 65 vertices and 64 triangles. Per program, allow at most 32,768 tokens, 6
 
 </details>
 
-### Full scenes
+### Reviewed assemblies
 
-Add `scene.pipe` to include a reviewed Sculta scene with groups, instances and materials.
+Use `forms.pipe` and object placements for new designs. An optional `scene.pipe` identifies an independently reviewed assembly with groups, instances and materials.
 
 <details>
 <summary>Show the scene file requirements</summary>
 
-Optionally include scene.pipe for a reviewed full Sculta scene with groups, instances and materials. Keep forms.pipe as the entry. Store the exact UTF-8 bytes in scene.pipe and its SHA-256 in `hashes["scene.pipe"]`. Include the file’s text under `sources["scene.pipe"]` only for transport. The scene may contain up to 64 KiB. Only independently reviewed digests pass. Each change requires new review. External references, file operations and embedded assets are forbidden. For the [reviewed example](examples/reviewed/spindle.pipe), keep the sample bytes intact and name the copy scene.pipe in the world directory. Use its [pinned digest](engine/reviewed.js). The kit checks declarations and identity. It ships no Sculta binaries.
+Keep forms.pipe as the entry. Store the exact UTF-8 bytes in scene.pipe and its SHA-256 in `hashes["scene.pipe"]`. Include the file’s text under `sources["scene.pipe"]` only for transport. The scene may contain up to 64 KiB. External references, file operations and embedded assets are forbidden. For the [spindle example](examples/reviewed/spindle.pipe), keep the sample bytes intact and name the copy scene.pipe in the world directory. Use its [pinned digest](engine/reviewed.js). The player reconstructs the approved assembly from its matching digest. Any change requires independent review and player support.
 
 </details>
 
@@ -231,9 +231,10 @@ The [publication index](https://github.com/ai3d-dev/worldneverends/blob/delivery
 
 ```sh
 git fetch origin delivery
-npm ci --ignore-scripts
 REV=$(git show origin/delivery:published/index.json | node -p 'JSON.parse(require("node:fs").readFileSync(0)).sites.find(site => site.coord === "0,0" && !site.hidden).head')
 node reinflate.mjs "$REV" 0,0
 ```
 
-For an older release, take its full `rev` from that site’s `records` in the index. The recovery command checks source hashes, rebuilds the geometry and prints a report. For tooling, the exported `reinflate(rev, coord)` function also returns the recipe, mesh parts and in-memory Sculta output.
+For an older release, take its full `rev` from that site’s `records` in the index. Keep the original manifest, engine label and source bytes intact. The recovery command checks source hashes, rebuilds the geometry for every variant and prints a report. The report distinguishes the original `declaredEngine` from the current `engine`. The legacy label `sculta@0.4.7` also runs through WNE Forms v1. Geometry buffers can differ in vertex order, triangle diagonals or UV layout from older builds. Check any program that relies on a particular vertex index in the full player.
+
+The command requests the browser player worker from worldneverends.com using the path recorded in [kit.json](kit.json). It verifies the SHA-256 before execution and sends no recipe data. To recover offline, set `WNE_PLAYER_WORKER` to the absolute path of a previously verified copy of those exact bytes. A missing asset or digest mismatch stops reconstruction. The exported `reinflate(rev, coord)` function returns the recipe, a map of named parts, the optional reviewed scene graph and the report.
