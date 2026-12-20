@@ -79,7 +79,7 @@ export function placementBudget(recipe,parts){
     }
   }
   const drawGroups=groups.size+cast.groups
-  limit(geometryCost,1400000,'Placement geometry')
+  limit(geometryCost,1800000,'Placement geometry')
   limit(drawGroups,320,'Drawing groups')
   return {instanceTriangles,geometryCost,drawGroups}
 }

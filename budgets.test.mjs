@@ -29,11 +29,24 @@ test('combined mesh work, vertices, triangles, edges and output bytes are bounde
   assert.throws(()=>checkForms([part({triangles:199999}),part({triangles:2})]),/Pipe triangles/)
 })
 
+test('each version can exceed the authoring target up to the placement limit',()=>{
+  const recipe={objects:[...repeated(10),['detail','red']]}
+  const cost=(tile,detail)=>placementBudget(recipe,new Map([
+    ['tile',part({triangles:tile})],['detail',part({triangles:detail})]
+  ])).geometryCost
+  assert.equal(cost(140000,634),1400634)
+  assert.equal(cost(179999,10),1800000)
+  assert.throws(()=>cost(180000,1),/Placement geometry exceeds 1800000/)
+})
+
 test('all placed triangles, edges, unindexed vertices and drawing groups count',()=>{
   assert.equal(measure({triangles:139999,edges:1},repeated(10)).geometryCost,1400000)
-  assert.throws(()=>measure({triangles:140000,edges:1},repeated(10)),/Placement geometry/)
-  assert.equal(measure({vertices:100000},repeated(14)).geometryCost,1400000)
-  assert.throws(()=>measure({vertices:100000},repeated(15)),/Placement geometry/)
+  assert.equal(measure({triangles:140000,edges:1},repeated(10)).geometryCost,1400010)
+  assert.equal(measure({triangles:179999,edges:1},repeated(10)).geometryCost,1800000)
+  assert.throws(()=>measure({triangles:180000,edges:1},repeated(10)),/Placement geometry/)
+  assert.equal(measure({vertices:100000},repeated(15)).geometryCost,1500000)
+  assert.equal(measure({vertices:100000},repeated(18)).geometryCost,1800000)
+  assert.throws(()=>measure({vertices:100000},repeated(19)),/Placement geometry/)
   const groups=Array.from({length:320},(_,i)=>['tile','m'+i])
   assert.equal(measure({triangles:1},groups).drawGroups,320)
   assert.throws(()=>measure({triangles:1},[...groups,...repeated(1)]),/Drawing groups/)
