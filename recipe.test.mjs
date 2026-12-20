@@ -242,9 +242,17 @@ test('inspect untrusted merges without running their tree and race two claims',a
   assert.notEqual(report.programs[0].geometrySha256,report.variants.restored.programs[0].geometrySha256)
   const invalid={...altered,variants:{invalid:{label:'Bad mesh',programs:{fin:'material(2); '+triangle}}}}
   assert.throws(()=>verify(invalid),/faceMaterials/)
-  const tooMany={label:'Expensive',programs:{fin:triangle+' for i in 0..1400 {tri(0,1,2);}'}}
-  assert.throws(()=>verify({...altered,objects:Array(1000).fill(altered.objects[0]),variants:{tooMany}}),
-    /Placement geometry/)
+  const objects=Array(1000).fill(altered.objects[0])
+  const variants={
+    detailed:{label:'Detailed',programs:{fin:triangle+' for i in 0..1400 {tri(0,1,2);}'}},
+    maximum:{label:'Maximum',programs:{fin:triangle+' for i in 0..1799 {tri(0,1,2);}'}}
+  }
+  const expanded=verify({...altered,objects,variants})
+  assert.equal(expanded.geometryCost,1000)
+  assert.equal(expanded.variants.detailed.geometryCost,1401000)
+  assert.equal(expanded.variants.maximum.geometryCost,1800000)
+  assert.throws(()=>verify({...altered,variants,programs:{...altered.programs,detail:triangle},
+    objects:[...objects,['detail','stone',0,0,0,1,1,1]]}),/Placement geometry exceeds 1800000/)
 })
 test('kit pins the shipped validator and vocabulary',async()=>{
   const kit=JSON.parse(readFileSync('kit.json'))
