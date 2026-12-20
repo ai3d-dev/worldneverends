@@ -75,6 +75,19 @@ const physics = {
     footing:{enum:['timber','tile','stone','metal']}
   }), required:['pools']
 }
+// Only the player implements actions. Recipes select bounded parameters and
+// reference named variants, with null denoting the base on the first side.
+const effectCoordinate=num(-10000,10000)
+const behaviors=list(choice(
+  {...record({
+    type:exact('variantToggle'),variants:tuple(choice(exact(null),id),id),
+    key:exact('N'),button:text(24)
+  }),required:['type','variants']},
+  record({
+    type:exact('fireworks'),when:id,origin:tuple(effectCoordinate,effectCoordinate,effectCoordinate),
+    interval:num(1,30),seed:boundedInt(0,4294967295)
+  })
+),2)
 const joints = [
   'Hips','Spine','Spine1','Spine2','Neck','Head',
   ...['Left','Right'].flatMap(side=>
@@ -152,7 +165,7 @@ const fields = {
   objects:list(choice(tuple(...shape),tuple(...shape,n,n,n)),24000,1),
   lights:list(tuple(n,n,n,color,num(0,1e5),num(0)),30),
   animation:list(tuple({...integer,minimum:0},{enum:['spin','bob']},n,n),24000),
-  characters,
+  characters,behaviors,
   navigation:{enum:['walk','fly']},spawn:pose,
   floors:list(choice(tuple(n,n,positive,positive,n),tuple(n,n,positive,positive,n,n)),24000),
   walls:list(choice(tuple(n,n,positive,positive,n,n),tuple(n,n,positive,positive,n,n,n)),24000),
@@ -164,7 +177,7 @@ for(const key of ['programs','slots','materials','surfaces','floors','walls','st
 }
 fields.variants = {...dict(variant,3),minProperties:0}
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['citation','creation','animation','characters','programs','slots','surfaces','environment','lighting','fixtures','physics','style','variants'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','creation','animation','characters','behaviors','programs','slots','surfaces','environment','lighting','fixtures','physics','style','variants'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -309,7 +322,22 @@ function validateCharacters({characters,objects,animation,programs={},slots,surf
     }
   }
 }
-export async function validate(recipe,{reviewed=new Set()}={}){
+function validateBehaviors({behaviors=[],variants={}}){
+  const types=new Set()
+  for(const [i,action] of behaviors.entries()){
+    const path='recipe.behaviors['+i+']'
+    if(types.has(action.type))throw Error('Duplicate behavior type in '+path)
+    types.add(action.type)
+    const targets=action.type==='variantToggle'?action.variants:[action.when]
+    if(targets.length===2&&targets[0]===targets[1])
+      throw Error('Choose two different variants in '+path)
+    for(const target of targets){
+      if(target!==null&&!Object.hasOwn(variants,target))throw Error('Unknown variant in '+path)
+    }
+  }
+}
+
+async function validateVersion(recipe,reviewed){
   if(encode(JSON.stringify(recipe)).length>5242880) throw Error('Package exceeds 5 MiB')
   const error=issue(schema,recipe,'recipe')
   if(error) throw Error('Invalid '+error)
@@ -361,10 +389,14 @@ export async function validate(recipe,{reviewed=new Set()}={}){
   validateCharacters(recipe)
   validatePools(recipe)
   if(recipe.walls.some(w=>w[4]>=w[5])) throw Error('Inverted wall')
-  // variation removes the catalogue. Each expanded recipe receives the
-  // same size, source, geometry and trust checks as the default version.
+}
+
+export async function validate(recipe,{reviewed=new Set()}={}){
+  await validateVersion(recipe,reviewed)
+  // Check cross-references once, before variation removes the catalogue.
+  validateBehaviors(recipe)
   for(const id of Object.keys(recipe.variants??{})){
-    await validate(variation(recipe,id),{reviewed})
+    await validateVersion(variation(recipe,id),reviewed)
   }
   return recipe
 }

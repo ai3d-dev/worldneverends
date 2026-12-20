@@ -136,3 +136,22 @@ test('fixed focus is a bounded pair specific to Cinematic, including inside a va
   await assert.rejects(validate({...base,style}),/style.focus/)
   await assert.rejects(validate({...base,variants:{bad:{label:'Bad',style}}}),/style.focus/)
 })
+
+test('the day and night example keeps both behaviors in one reviewed recipe',async()=>{
+  const example=readFileSync('MATERIALS.md','utf8').split('## Switch between day and night')[1]
+  const fields=JSON.parse(example.split('```json\n')[1].split('\n```')[0])
+  const {sources,...manifest}={...base,...fields}
+  const recipe=await unpack('1,-1',Buffer.from(JSON.stringify(manifest)),source)
+  assert.deepEqual(recipe,{...manifest,sources})
+  assert.equal(variation(recipe,'night').lighting.preset,'night')
+  assert.notEqual(digest(recipe),digest({...recipe,behaviors:[]}))
+  const [toggle,show]=recipe.behaviors
+  for(const behaviors of [
+    [toggle,toggle],[show,show],[toggle,show,show],[{...toggle,key:'P'}],
+    [{...toggle,variants:['night','night']}],[{...toggle,variants:['missing','night']}],
+    [{...toggle,button:'x'.repeat(25)}],[{...show,script:'custom'}],[{...show,when:'day'}],
+    [{...show,origin:[0,Infinity,0]}],[{...show,origin:[-10001,0,0]}],
+    [{...show,interval:.99}],[{...show,interval:31}],[{...show,seed:2**32}]
+  ])await assert.rejects(validate({...recipe,behaviors}),/behaviors/)
+  await assert.rejects(validate({...recipe,variants:{night:{label:'Night',behaviors:[]}}}),/variants/)
+})

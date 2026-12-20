@@ -126,3 +126,24 @@ Keep the required `lights` array for up to 30 point lights. Use `[x,y,z,color,in
 * An `area` also needs `width` and `height` from 0.01 to 100 metres. It emits from one side. Intensity is in candela per square metre. Enlarge the rectangle to broaden highlights.
 
 The main directional light casts shadows. The fixtures add light without casting additional shadows or drawing a lamp model. Use [Classic or Cinematic](STYLE.md#combine-a-style-with-authored-materials-and-lighting) to review physical materials and rectangular reflections. Stylised presets simplify surfaces and use a broad spotlight for area lights. Check the finished scene from both sides of a light before relying on it to mark a route.
+
+## Switch between day and night
+
+Add the following fields to a daylight recipe. The full player shows a **Day / Night** button. Press **N** or use the button to visit the night [variant](STYLE.md#change-the-world-with-a-variant) and start the fireworks. Switch back to return to the original lighting. To open directly at night, append `?variant=night` to the world address.
+
+```json
+{
+  "variants": {
+    "night": { "label": "Night", "lighting": { "preset": "night" } }
+  },
+  "behaviors": [
+    { "type": "variantToggle", "variants": [null, "night"], "key": "N", "button": "Day / Night" },
+    { "type": "fireworks", "when": "night", "origin": [0, 30, -25], "interval": 1.2, "seed": 117 }
+  ]
+}
+```
+
+Use either behavior on its own or one of each. Keep `behaviors` at the top level of the recipe. Use `[]` to clear it. The player provides both actions. Scripts, external resources and extra fields are forbidden.
+
+- `variantToggle` switches between two different variant IDs. The first can be `null` for the base world. From a third state the first press selects the first entry. The optional `button` is plain text up to 24 characters and defaults to **Switch variant**. The only supported `key` is **N**, also the default.
+- `fireworks` runs only in the named `when` variant. Set `origin` to the centre of the bursts in Y-up metres, with each coordinate between −10000 and 10000. Leave about 30 metres below for launches. Set `interval` to the average seconds per shell from 1 to 30. Use an integer `seed` from 0 to 4294967295 to repeat the pattern. Check the sightline and clearance in the full player.
