@@ -1,8 +1,8 @@
 # Atlas miniatures
 
-The Atlas displays a transparent square WebP for each published world revision. Use [atlas-thumb.json](atlas-thumb.json) as the shared export settings. Keep it at the kit root. Only the world’s own camera and scene data belong in its manifest.
+The Atlas displays a transparent square WebP for each published world revision. The [shared export settings](atlas-thumb.json) use the world’s orthographic `mini` camera by default. For a published world, a maintainer can also [review a perspective portrait](#review-a-perspective-portrait) from the player.
 
-Compare the [Atlas as authored](https://worldneverends.com/?style=authored) with [Anime Vivid](https://worldneverends.com/?style=anime-vivid). For a visitor’s [Atlas style](STYLE.md#choose-an-atlas-style), render the same scene with the selected preset and palette. Keep the `mini` camera, seed and capture time fixed. Check the map and search thumbnails, then enter the world to confirm the same look carries through. The approved miniature and recipe stay unchanged.
+Compare the [Atlas as authored](https://worldneverends.com/?style=authored) with [Anime Vivid](https://worldneverends.com/?style=anime-vivid). For a visitor’s [Atlas style](STYLE.md#choose-an-atlas-style), render the same scene with the selected preset and palette. Keep the approved framing, seed and capture time fixed. Check the map and search thumbnails, then enter the world to confirm the same look carries through. The approved miniature and recipe stay unchanged.
 
 ## The Sunken Globe at Atlas scale
 
@@ -31,7 +31,7 @@ The `camera` value in the export settings names the world’s `mini` field. Here
 
 Read `mini` as `[targetX, targetY, targetZ, viewWidth, azimuth, elevation]`. The first three numbers centre the image on a point in Y-up metres. The fourth spans the full square in metres. Increase it to leave more space around the silhouette. With orthographic projection, parallel edges stay parallel and moving the camera farther away keeps the same scale.
 
-Measure both angles in radians. Azimuth starts on +Z and increases toward +X. Elevation rises from the horizon. The Globe’s camera looks down about 44° from slightly left of the bridge. Its 41 m square includes the gallery roofs, water and approach. The perspective `style.framing` controls apply during a visit. Use `mini` for the atlas composition.
+Measure both angles in radians. Azimuth starts on +Z and increases toward +X. Elevation rises from the horizon. The Globe’s camera looks down about 44° from slightly left of the bridge. Its 41 m square includes the gallery roofs, water and approach. The perspective `style.framing` controls apply during a visit. Use `mini` for the default Atlas composition.
 
 Run `npm run preview -- 1,0` and choose **Miniature** to explore the angle. The wireframe draws a scaled unit box for each placement. Programmed meshes can extend far beyond those boxes. On a wide display, imagine a centred square as tall as the viewport. Check the actual silhouette in the final render.
 
@@ -42,6 +42,15 @@ Run `npm run preview -- 1,0` and choose **Miniature** to explore the angle. The 
 3. Give large surfaces variation that survives reduction. Try a darker band of weathering along the eaves, warmer ridges and deep joints between roof sections. Fine grain adds detail at full size. Broad changes in colour and brightness keep the roof legible on the map.
 4. For wet reflections in a cinematic scene, group the principal water surface in a separate, flat horizontal mesh with its own water material. Keep piers and dry decking in other meshes. In the Globe, `slots.tide` is `["water"]` and `surfaces.water.kind` is `"water"`. The thumbnail uses one mirrored view for the largest suitable water batch. Mixed materials and water at multiple levels in one batch keep the ordinary finish. Place the most important lights first. Up to eight can break into short reflections along the viewing direction. Check the shade near the piers and the gaps between highlights. A continuous bright stripe competes with the bridge.
 5. Export **1024 × 1024** pixels with alpha as `image/webp` at quality **0.97**. Keep the title, coordinates and controls outside the image.
+
+## Review a perspective portrait
+
+A view from inside a world can make its defining feature easier to recognise. For example, the [south gallery at Sutro Baths](https://worldneverends.com/go/1,1?view=Gallery) looks across the pools from under the glass roof.
+
+1. Rebuild the current visible revision. Capture several viewpoints in the player at **0 seconds**, keeping the saved seed, style, palette and lighting. Leave the recipe and its `mini` camera unchanged.
+2. Render a square perspective image. To fit the horizontal span of the chosen view across the circle, set the square camera’s vertical field of view to `2 * atan(tan(fov / 2) * aspect / (2 * radius))`. Use the original vertical `fov` in radians, the source width divided by height for `aspect`, and `0.455` for `radius`. Clip to a centred circle with that radius times the image width. Keep the outside transparent and export the same **1024 × 1024** WebP at quality **0.97**.
+3. Give an independent agent the current thumbnail and the candidates in shuffled order with neutral labels. Ask which view best identifies the world at [Atlas sizes](#check-the-result) and why. Check foreground obstructions, depth, light and the circular crop. Keep the current image if it reads best.
+4. For a chosen portrait, record the exact view or camera pose, field of view, aspect and mask radius against the final WebP’s SHA-256. Use that framing for style previews only while the image digest matches. A maintainer reviews the full image and approves the [refresh](REVIEW.md#refresh-one-published-miniature) separately. Agent selection never publishes a thumbnail.
 
 ## Check the result
 
