@@ -40,8 +40,8 @@
   },
   "engine": "wne-forms-v1",
   "playerWorker": {
-    "path": "/assets/worker-BIR_Y_e8.js",
-    "sha256": "0882e550446ef1eb4b3d9cf2d39e7a649915badf10da99c754cf18a347d72a26"
+    "path": "/assets/worker-CNQSn6Pt.js",
+    "sha256": "e4f22cb9ef5d40b1c84d167610a069f206484ca0c7724e649f769b28fe262e6b"
   },
   "validatorSha256": "10ad4fa8302069db87ac22cbe5913cc66c2cc94bb63da1fd57ba633c88360c65",
   "policySha256": "a688b54033ca1368e5d9ceb741414d6c0b56a8bc3c6de4bdacbaed14c9161659",
