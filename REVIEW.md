@@ -54,7 +54,9 @@ The receipt binds the checked merge base and head. If main changes before the au
 
 ## Refresh one published miniature
 
-Only a trusted maintainer with write access to the protected delivery branch may run this command. Use it for a newly rendered orthographic WebP of the same visible site head. Rebuild the exact merged revision with `node reinflate.mjs "$REV" "$COORD"`. Inspect the new render at full size and at the [Atlas review sizes](THUMBNAIL.md#check-the-result). As the authorized maintainer, verify the revision, the canonical recipe digest and both WebP digests before approving the refresh. The CLI checks these values against the original approval, delivery history and image bytes. It cannot establish permission or judge the rendering. Changes to the recipe itself still require the full content review above.
+Only a trusted maintainer with write access to the protected delivery branch may run this command. Use it for a new orthographic miniature or a [reviewed perspective portrait](THUMBNAIL.md#review-a-perspective-portrait) of the same visible site head. Rebuild the exact merged revision with `node reinflate.mjs "$REV" "$COORD"`. Inspect the new render at full size and at the [Atlas review sizes](THUMBNAIL.md#check-the-result). For a portrait, confirm the selected camera and crop match the approved WebP digest.
+
+As the authorized maintainer, verify the revision, the canonical recipe digest and both WebP digests before approving the refresh. The CLI checks these values against the original approval, delivery history and image bytes. It cannot establish permission or judge the rendering. Changes to the recipe itself still require the full content review above.
 
 Use the full merge ID and lowercase SHA-256 values from the review. The final argument points to the approved WebP of at most 4 MiB. The command publishes immediately.
 
