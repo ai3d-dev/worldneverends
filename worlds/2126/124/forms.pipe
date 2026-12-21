@@ -1,0 +1,4 @@
+units("mm")
+block = box(1000,1000,1000)
+round = cyl(500,1000,segs=16)
+ring = torus(440,60,segs=32,rings=8)
