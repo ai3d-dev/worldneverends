@@ -1,0 +1,3 @@
+units("mm")
+box = box(1000,1000,1000)
+cyl = cyl(500,1000,segs=16)
