@@ -1,0 +1,6 @@
+units("mm")
+block = box(1000,1000,1000)
+beveled = box(1000,1000,1000) | bevel(all,45)
+peg = cyl(500,1000,segs=16)
+ball = sphere(500,segs=16,rings=8)
+spire = cone(500,0,1000,segs=12)
