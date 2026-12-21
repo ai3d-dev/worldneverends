@@ -1,0 +1,3 @@
+units("mm")
+pond = box(1000,1000,1000)
+pearl = sphere(500,segs=8)
