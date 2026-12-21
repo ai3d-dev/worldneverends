@@ -1,0 +1,5 @@
+units("mm")
+block = box(1000,1000,1000)
+roundel = cyl(500,1000,segs=32)
+rod = cyl(500,1000,segs=10)
+orb = sphere(500,segs=16,rings=10)
