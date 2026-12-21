@@ -68,11 +68,20 @@ const pool = record({
   exits:list(tuple(n,n,n),12,1),
   boards:list(tuple(n,n,n,n,n,n,n,n),12)
 })
+const flightSpeed = num(.25,100)
+const flight = record({
+  speed:flightSpeed,
+  zones:list(record({
+    center:tuple(n,n,n),size:tuple(positive,positive,positive),
+    speed:flightSpeed,transition:num(.5,1000)
+  }),16)
+})
 const physics = {
   ...record({
     pools:list(pool,8),wet:list(tuple(n,n,num(.1,100),num(.1,100),n),32),
     sound:{enum:['hall','outdoors','quiet']},
-    footing:{enum:['timber','tile','stone','metal']}
+    footing:{enum:['timber','tile','stone','metal']},
+    flight
   }), required:['pools']
 }
 // Only the player implements actions. Recipes select bounded parameters and
