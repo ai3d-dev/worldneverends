@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {astraGamesClient} from './astra-games-client.mjs'
+import {createAstraGamesQuota} from './astra-games-quota.mjs'
 import {runAstraGamesPublish,verifyPublishedAtlasPlayback} from './astra-games-publish.mjs'
 
 const repository = 'ai3d-dev/worldneverends'
@@ -39,7 +40,7 @@ export function commitStatus({ rev, githubToken, runId, request = fetch }) {
 }
 
 export async function publishAstraRelease({
-  rev, deliveryCommit, botId, ownerId, client, githubToken,
+  rev, deliveryCommit, botId, ownerId, client, githubToken, quota,
   run = runAstraGamesPublish, record, request = fetch, report = console.log,
 }) {
   assert(sha.test(rev), 'Specify an exact released Atlas revision')
@@ -54,7 +55,7 @@ export async function publishAstraRelease({
   }
   let outcome
   try {
-    outcome = await run({rev,deliveryCommit,botId,ownerId,client,githubToken,onAuthorized,request,report})
+    outcome = await run({rev,deliveryCommit,botId,ownerId,client,githubToken,quota,onAuthorized,request,report})
   } catch (error) {
     try {
       await record?.('failure', 'Astra Games: publication failed')
@@ -86,14 +87,18 @@ export async function runConfiguredAstraRelease(rev, {
     assert(delivery.mode === 'r2' && sha.test(delivery.commit) &&
       Number.isSafeInteger(delivery.generation) && delivery.generation > 0, 'Live Atlas mirror status is invalid.')
     const {coord} = await verifyPublishedAtlasPlayback({rev,request,githubToken:env.GITHUB_TOKEN})
+    const quota = createAstraGamesQuota({token:env.GITHUB_TOKEN,request})
+    const count = await quota.inspect()
+    report('Verified the Astra Games daily submission counter (' + count + ' of 5 slots used).')
     report('Verified Astra Games authentication and exact live Atlas playback at ' + coord + '.')
     return
   }
   const githubToken = env.GITHUB_TOKEN
   const record = githubToken ? commitStatus({rev,githubToken,runId:env.GITHUB_RUN_ID,request}) : undefined
+  const quota = {reserve:()=>createAstraGamesQuota({token:githubToken,request}).reserve()}
   return publishAstraRelease({
     rev,deliveryCommit,botId:Number(env.WNE_ATLAS_INTAKE_BOT_ID),ownerId:Number(env.WNE_ASTRA_GAMES_OWNER_ID),
-    client,githubToken,record,request,report,
+    client,githubToken,quota,record,request,report,
   })
 }
 

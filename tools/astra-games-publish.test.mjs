@@ -59,7 +59,7 @@ function fixture({first=true,actor=bot,commitMessage=taggedCommit,verified=true,
   const client={async submissions(){return remote},async submit(value,prompt){submissions.push(value);prompts.push(prompt)},
     async edit(id,options){edits.push({id,...options})}}
   return {submissions,prompts,edits,reports,scheduledWaits,calls,responses,site,ref,client,pr,authorized,request,now:()=>time,
-    run:options=>runAstraGamesPublish({rev,botId,ownerId,client,request,report:message=>reports.push(message),
+    run:options=>runAstraGamesPublish({rev,botId,ownerId,client,request,quota:{reserve:async()=>true},report:message=>reports.push(message),
       onAuthorized:async ()=>{authorized.push(rev)},pause:async delay=>{scheduledWaits.push(delay);time+=delay},now:()=>time,...options})}
 }
 
@@ -72,6 +72,29 @@ test('an authorized first release submits the stable Atlas player link and skips
   await f.run()
   assert.deepEqual(f.submissions,[url])
   assert.deepEqual(f.edits,[])
+})
+
+test('the daily limit blocks only new submissions and is reserved once for a retry',async()=>{
+  let reservations=0
+  const blocked=fixture()
+  const denied=await blocked.run({quota:{reserve:async()=>{reservations++;return false}}})
+  assert.equal(denied.message,'Astra Games: daily submission limit reached')
+  assert.equal(reservations,1)
+  assert.deepEqual(blocked.submissions,[])
+
+  const editing=fixture({first:false,remote:[{id:'2',url}]})
+  await editing.run({quota:{reserve:async()=>{throw Error('Edits must not reserve a submission')}}})
+  assert.equal(editing.edits.length,1)
+
+  const retry=fixture()
+  let sends=0
+  await retry.run({quota:{reserve:async()=>{reservations++;return true}},
+    client:{submissions:async()=>[],submit:async()=>{
+      if(++sends===1)throw Object.assign(Error('rate limited'),{status:429,retryAfter:2})
+      return {id:'3',review:'in_review'}
+    }}})
+  assert.equal(sends,2)
+  assert.equal(reservations,2)
 })
 
 test('prompt sharing consent sends MCP setup followed by the exact public prompt and all selected turns',async()=>{

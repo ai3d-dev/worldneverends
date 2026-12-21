@@ -57,6 +57,9 @@ test('records statuses only on the canonical GitHub commit and accepts trusted t
 test('verification authenticates to Astra and reads the mirror without mutating either service', async () => {
   const operations = []
   const digest = 'b'.repeat(64)
+  const gitRoot='https://api.github.com/repos/ai3d-dev/worldneverends/git/'
+  const quotaCommit='c'.repeat(40),quotaTree='d'.repeat(40),quotaBlob='e'.repeat(40)
+  const quotaData=Buffer.from(JSON.stringify([{at:Date.now(),id:'ba5eba11-0000-4000-8000-000000000001'}])+'\n')
   await runConfiguredAstraRelease(rev,{
     verifyOnly:true,
     env:{ASTRA_GAMES_TOKEN:'test-astra-token',GITHUB_TOKEN:'test-github-token'},
@@ -88,6 +91,22 @@ test('verification authenticates to Astra and reads the mirror without mutating 
         operations.push('check live link')
         return new Response(null,{status:200})
       }
+      if (url===gitRoot+'ref/heads/astra-submission-quota') {
+        operations.push('read quota ref')
+        return Response.json({ref:'refs/heads/astra-submission-quota',object:{sha:quotaCommit,type:'commit'}})
+      }
+      if (url===gitRoot+'commits/'+quotaCommit) {
+        operations.push('read quota commit')
+        return Response.json({sha:quotaCommit,tree:{sha:quotaTree}})
+      }
+      if (url===gitRoot+'trees/'+quotaTree) {
+        operations.push('read quota tree')
+        return Response.json({sha:quotaTree,truncated:false,tree:[{path:'quota.json',mode:'100644',type:'blob',sha:quotaBlob}]})
+      }
+      if (url===gitRoot+'blobs/'+quotaBlob) {
+        operations.push('read quota records')
+        return Response.json({sha:quotaBlob,encoding:'base64',size:quotaData.length,content:quotaData.toString('base64')})
+      }
       assert.equal(url,'https://astra-games.ycombinator.com/mcp')
       const rpc=JSON.parse(options.body)
       assert.equal(rpc.params.name,'my_games')
@@ -95,5 +114,6 @@ test('verification authenticates to Astra and reads the mirror without mutating 
       return Response.json({jsonrpc:'2.0',id:rpc.id,result:{structuredContent:{games:[]}}})
     },
   })
-  assert.deepEqual(operations,['read submissions','read mirror','read GitHub ref','read approved index','read live revision','check live link'])
+  assert.deepEqual(operations,['read submissions','read mirror','read GitHub ref','read approved index','read live revision','check live link',
+    'read quota ref','read quota commit','read quota tree','read quota records'])
 })
