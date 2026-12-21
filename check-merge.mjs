@@ -67,14 +67,18 @@ function ownerRevisionApproved(coord,base,head,merge){
     priorTree:'f314f20a059693358eb0c6834f8eb9375c8e1359',
     nextTree:'c657d724a2f6ccaaa0297d4a68c8081e4b5f873b'
   }
-  const lincolnRevision={
+  const lincolnRevisions=[{
     head:'10f10e423e251222e2b547e236d6bce275fa5fc1',
     priorTree:'3b9cbff95126c75f6c47d54a468db38532b724d3',
     nextTree:'42e798283013c740f0d69c9e0ab178e2290fc705'
-  }
+  },{
+    head:'f331ecd798202730de835a2d2d5e608fb10ecf44',
+    priorTree:'42e798283013c740f0d69c9e0ab178e2290fc705',
+    nextTree:'491c570a0b786cc9dc4bb242d5c39bcbfd2c3422'
+  }]
   const approved=coord==='1,0'?globeRevisions.find(item=>item.head===head):
     coord==='0,1'&&head===sutroRevision.head?sutroRevision:
-    coord==='-1,1'&&head===lincolnRevision.head?lincolnRevision:citationRevisions[coord]
+    coord==='-1,1'?lincolnRevisions.find(item=>item.head===head):citationRevisions[coord]
   if(!approved||approved.head!==head) return false
   const treeAt=commit=>git('rev-parse',commit+':'+worldPath(coord)).toString().trim()
   return treeAt(base)===approved.priorTree&&treeAt(merge)===approved.nextTree
