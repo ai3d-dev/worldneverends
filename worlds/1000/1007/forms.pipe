@@ -1,0 +1,3 @@
+units("mm")
+box = box(1000,1000,1000)
+ball = sphere(500,segs=24,rings=16)
