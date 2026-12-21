@@ -1,0 +1,6 @@
+units("mm")
+block = box(1000,1000,1000)
+post = cyl(500,1000,segs=10)
+bud = sphere(500,segs=8,rings=5)
+ring = torus(458,42,segs=32,rings=6)
+needle = cone(500,10,1000,segs=10)
