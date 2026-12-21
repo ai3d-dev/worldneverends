@@ -1,0 +1,6 @@
+units("mm")
+slab = box(1000,1000,1000)
+arris = box(1000,1000,1000) | bevel(all,20)
+drum = cyl(500,1000,segs=32)
+rod = cyl(500,1000,segs=12)
+rim = torus(480,20,segs=32,rings=8) | scale(1,1,25)
