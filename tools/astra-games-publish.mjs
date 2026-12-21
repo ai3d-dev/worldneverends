@@ -21,7 +21,8 @@ const canonicalRepo=repo=>repo?.id===repoId&&repo.full_name===atlas&&repo.privat
 const worldUrl=coord=>`${player}/go/${coord}`
 const consentModes=new Map([
   ['World-Never-Ends-Astra-Games: authorized-v1','legacy'],
-  ['World-Never-Ends-Astra-Games: submit-or-update-v2','upsert']
+  ['World-Never-Ends-Astra-Games: submit-or-update-v2','upsert'],
+  ['World-Never-Ends-Astra-Games: share-prompt-v3','submitOrUpdateWithPrompt']
 ])
 const deliveryDelays=[0,1000,2500,4500,7000]
 const pullDelays=[0,1000,3000,6000]
@@ -41,12 +42,22 @@ function eligible(manifest) {
 
 function atlasLink(link) {
   try {
-    const url=new URL(link)
+    const value=typeof link==='string'?link.trim():''
+    const address=/^(?:www\.)?worldneverends\.com\//i.test(value)?'https://'+value:
+      value.startsWith('//')?'https:'+value:value
+    const url=new URL(address)
     if(!['http:','https:'].includes(url.protocol)||url.port||url.username||url.password||
       !['worldneverends.com','www.worldneverends.com'].includes(url.hostname))return
     const coord=/^\/go\/([^/]+)\/?$/.exec(decodeURIComponent(url.pathname))?.[1]
     if(validCoord(coord))return {coord,followsLatest:!url.searchParams.has('rev')}
   } catch {}
+}
+
+function submissionPrompt(creation) {
+  if(typeof creation?.prompt!=='string'||!creation.prompt.trim())return
+  const heading=creation.source==='paraphrase'?'Creator-approved creation prompt paraphrase':
+    creation.source==='excerpt'?'Creator-approved creation prompt excerpt':'Creation prompt shared by the creator'
+  return `${heading}\n${creation.prompt}\n\nTo build or remix with World Never Ends MCP, follow the setup at ${player}/?studio=connect. The MCP server URL is ${player}/mcp.`
 }
 
 async function responseBytes(response,limit) {
@@ -211,7 +222,7 @@ async function authorizedRelease(send,rev,botId,ownerId,pause) {
     const pr=result.pr
     if(pr) {
       const actor=atlasPullActor(pr,botId,ownerId)
-      if(actor==='owner')return 'upsert'
+      if(actor==='owner')return 'submitOrUpdateWithPrompt'
       if(actor==='intake') {
         if(submission)return intake?.mode
         unresolvedIntake=true
@@ -306,6 +317,7 @@ export async function runAstraGamesPublish({rev,deliveryCommit,botId,ownerId,cli
   assert.equal(createHash('sha256').update(manifestBytes).digest('hex'),record.blobs.manifest,'Atlas manifest digest changed')
   const manifest=JSON.parse(manifestBytes)
   if(manifest?.coord!==coord||!eligible(manifest))return skipped('Astra Games: not authorized')
+  const prompt=consent==='submitOrUpdateWithPrompt'?submissionPrompt(manifest.creation):undefined
   await onAuthorized()
   const playback={pause,now,deadline:now()+liveWaitMs}
   if(!await waitForLiveWorld(request,send,world,playback))return superseded()
@@ -313,18 +325,19 @@ export async function runAstraGamesPublish({rev,deliveryCommit,botId,ownerId,cli
   const url=worldUrl(coord)
   const matching=async ()=>(await client.submissions()).filter(entry=>atlasLink(entry.url)?.coord===coord)
   const noMatch=()=>skipped('Astra Games: no matching listing')
-  const canSubmit=first||consent==='upsert'
+  const canSubmit=first||consent!=='legacy'
   for(let attempt=0;attempt<2;attempt++) {
     const existing=await matching()
     const [listing]=existing
-    if(existing.length>1||listing&&(!atlasLink(listing.url).followsLatest||!listing.id))return noMatch()
-    if(first&&listing)return submitted(listing)
+    if(existing.length>1||listing&&!atlasLink(listing.url).followsLatest)return noMatch()
+    if(listing&&(first||listing.review==='in_review'&&!listing.id))return submitted(listing)
+    if(listing&&!listing.id)return noMatch()
     if(!listing&&!canSubmit)return noMatch()
 
     if(!await waitForLiveWorld(request,send,world,playback))return superseded()
 
     try {
-      if(!listing)return submitted(await client.submit(url))
+      if(!listing)return submitted(await client.submit(url,prompt))
       assert(typeof manifest.title==='string'&&manifest.title.trim()&&typeof manifest.description==='string'&&manifest.description.trim(),
         'Missing Atlas listing title or description')
       const result=await client.edit(listing.id,{title:listingText(manifest.title,80),description:listingText(manifest.description,200)})
@@ -336,8 +349,11 @@ export async function runAstraGamesPublish({rev,deliveryCommit,botId,ownerId,cli
       }
       if(!listing&&error?.uncertain===true) {
         const observed=await matching().catch(()=>[])
-        if(observed.length===1&&observed[0].id&&atlasLink(observed[0].url).followsLatest)return submitted(observed[0])
+        const [entry]=observed
+        if(observed.length===1&&(entry.id||entry.review==='in_review')&&atlasLink(entry.url).followsLatest)return submitted(entry)
       }
+      if(!listing&&prompt===undefined&&error?.code==='tool')
+        throw Error('Astra Games did not confirm this submission. If review requires a prompt, share it in Atlas and authorize sharing it with Astra Games.',{cause:error})
       throw error
     }
   }

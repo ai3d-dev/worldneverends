@@ -22,14 +22,26 @@ test('Astra signed-in submissions expose the URL and machine review state',async
     assert.deepEqual(rpc.params,{name:'my_games',arguments:{}})
     const games=[{id:48,link:world,state:'listed',status:'Listed. since December 19.',still_checking:false,page_url:listing},
       {id:49,link:`${world}?view=lagoon`,state:'checking',status:'Reviewing.',still_checking:true,page_url:null},
-      {id:50,link:`${world}?view=bridge`,state:'not_listed',status:'Not listed.',still_checking:false,page_url:null}]
+      {id:50,link:`${world}?view=bridge`,state:'not_listed',status:'Not listed.',still_checking:false,page_url:null},
+      {link:'www.worldneverends.com/go/2,3',state:'in_review'}]
     return Response.json(envelope(rpc.id,{structuredContent:{games},isError:false}))
   })
   assert.deepEqual(await client.submissions(),[
     {url:world,id:'48',pageUrl:listing,status:'listed',stillChecking:false,review:'listed'},
     {url:`${world}?view=lagoon`,id:'49',pageUrl:null,status:'checking',stillChecking:true,review:'in_review'},
     {url:`${world}?view=bridge`,id:'50',pageUrl:null,status:'not_listed',stillChecking:false,review:'not_listed'},
+    {url:'www.worldneverends.com/go/2,3',id:null,pageUrl:null,status:'in_review',stillChecking:false,review:'in_review'},
   ])
+})
+
+test('Astra submit passes an explicitly supplied public prompt verbatim',async()=>{
+  const prompt='Public creation prompt\n\nUse https://worldneverends.com/?studio=connect to set up the MCP.'
+  const client=astraGamesClient(token,async (endpoint,request)=>{
+    const rpc=JSON.parse(request.body)
+    assert.deepEqual(rpc.params,{name:'submit_game',arguments:{url:world,prompt}})
+    return Response.json(envelope(rpc.id,{structuredContent:{game:{id:48,state:'in_review'}}}))
+  })
+  assert.equal((await client.submit(world,prompt)).review,'in_review')
 })
 
 test('Astra submit reads the first correlated event and sends only the URL',async()=>{

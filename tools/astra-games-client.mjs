@@ -68,7 +68,7 @@ const nonemptyString=value=>typeof value==='string'&&value.trim()?value:null
 
 function reviewState(status,stillChecking) {
   if(status==='listed')return 'listed'
-  if(stillChecking)return 'in_review'
+  if(stillChecking||['checking','in_review','pending_review'].includes(status))return 'in_review'
   if(status==='not_listed')return 'not_listed'
   return 'unknown'
 }
@@ -130,8 +130,8 @@ export function astraGamesClient(token,request=fetch) {
       if(records.some(record=>typeof record.url!=='string'||!record.url))throw replyError()
       return records
     },
-    async submit(url) {
-      const record=changedRecord(await call('submit_game',{url}),url)
+    async submit(url,prompt) {
+      const record=changedRecord(await call('submit_game',{url,...(nonemptyString(prompt)?{prompt}:{})}),url)
       if(!record.id&&!record.pageUrl)throw replyError()
       return record
     },
