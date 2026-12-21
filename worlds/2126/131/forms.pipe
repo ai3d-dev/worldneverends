@@ -1,0 +1,4 @@
+units("mm")
+bar = box(1000,1000,1000)
+pin = cyl(500,1000,segs=12)
+disc = cyl(500,1000,segs=32)
