@@ -1,0 +1,5 @@
+units("mm")
+block = box(1000,1000,1000)
+peg = cyl(500,1000,segs=12)
+orb = sphere(500,segs=14,rings=8)
+finial = cone(500,0,1000,segs=8)
