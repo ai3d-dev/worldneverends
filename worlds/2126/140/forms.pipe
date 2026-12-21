@@ -1,0 +1,4 @@
+units("mm")
+block = box(1000,1000,1000)
+cham = box(1000,1000,1000) | bevel(all,38)
+shaft = cyl(500,1000,segs=12)
