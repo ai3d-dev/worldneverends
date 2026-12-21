@@ -1088,6 +1088,95 @@
             "stone",
             "metal"
           ]
+        },
+        "flight": {
+          "type": "object",
+          "properties": {
+            "speed": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 100
+            },
+            "zones": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "center": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000
+                      }
+                    ],
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "size": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "exclusiveMinimum": 0
+                      },
+                      {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "exclusiveMinimum": 0
+                      },
+                      {
+                        "type": "number",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "exclusiveMinimum": 0
+                      }
+                    ],
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "speed": {
+                    "type": "number",
+                    "minimum": 0.25,
+                    "maximum": 100
+                  },
+                  "transition": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 1000
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "center",
+                  "size",
+                  "speed",
+                  "transition"
+                ]
+              },
+              "maxItems": 16,
+              "minItems": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "speed",
+            "zones"
+          ]
         }
       },
       "additionalProperties": false,
@@ -3142,6 +3231,95 @@
                   "tile",
                   "stone",
                   "metal"
+                ]
+              },
+              "flight": {
+                "type": "object",
+                "properties": {
+                  "speed": {
+                    "type": "number",
+                    "minimum": 0.25,
+                    "maximum": 100
+                  },
+                  "zones": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "center": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "minimum": -1000000,
+                              "maximum": 1000000
+                            },
+                            {
+                              "type": "number",
+                              "minimum": -1000000,
+                              "maximum": 1000000
+                            },
+                            {
+                              "type": "number",
+                              "minimum": -1000000,
+                              "maximum": 1000000
+                            }
+                          ],
+                          "minItems": 3,
+                          "maxItems": 3
+                        },
+                        "size": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "minimum": -1000000,
+                              "maximum": 1000000,
+                              "exclusiveMinimum": 0
+                            },
+                            {
+                              "type": "number",
+                              "minimum": -1000000,
+                              "maximum": 1000000,
+                              "exclusiveMinimum": 0
+                            },
+                            {
+                              "type": "number",
+                              "minimum": -1000000,
+                              "maximum": 1000000,
+                              "exclusiveMinimum": 0
+                            }
+                          ],
+                          "minItems": 3,
+                          "maxItems": 3
+                        },
+                        "speed": {
+                          "type": "number",
+                          "minimum": 0.25,
+                          "maximum": 100
+                        },
+                        "transition": {
+                          "type": "number",
+                          "minimum": 0.5,
+                          "maximum": 1000
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "center",
+                        "size",
+                        "speed",
+                        "transition"
+                      ]
+                    },
+                    "maxItems": 16,
+                    "minItems": 0
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "speed",
+                  "zones"
                 ]
               }
             },
