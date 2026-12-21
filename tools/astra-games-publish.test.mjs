@@ -12,18 +12,20 @@ const sha=number=>number.toString(16).padStart(40,'0')
 const rev=sha(2),head=sha(3),delivery=sha(4),oldDelivery=sha(5),digest='c'.repeat(64)
 const marker='World-Never-Ends-Astra-Games: authorized-v1'
 const upsert='World-Never-Ends-Astra-Games: submit-or-update-v2'
+const sharePrompt='World-Never-Ends-Astra-Games: share-prompt-v3'
 const upsertCommit=`Submit world at ${coord}\n\n${upsert}`
+const sharingCommit=`Submit world at ${coord}\n\n${sharePrompt}`
 const taggedCommit=`Submit world at ${coord}\n\n${marker}`
 const refUrl=`${github}/git/ref/heads/delivery`
 const worldApi=`${player}/api/worlds/${coord}?history=0`
 const deliveryApi=`${player}/api/atlas-delivery`
 const association=`${github}/commits/${rev}/pulls?per_page=100`
 
-function fixture({first=true,actor=bot,commitMessage=taggedCommit,verified=true,remote=[],title='Atlas world',
+function fixture({first=true,actor=bot,commitMessage=taggedCommit,verified=true,remote=[],title='Atlas world',creation,
   description='Walk around',prHead=head,citation={ai:[{name:'OpenAI Codex',model:'gpt-6.3-astra'}]}}={}) {
   let time=0
-  const edits=[],submissions=[],reports=[],scheduledWaits=[],calls=[],authorized=[]
-  const manifest=JSON.stringify({coord,title,description,citation})
+  const edits=[],submissions=[],prompts=[],reports=[],scheduledWaits=[],calls=[],authorized=[]
+  const manifest=JSON.stringify({coord,title,description,citation,creation})
   const manifestDigest=createHash('sha256').update(manifest).digest('hex')
   const record={rev,digest,blobs:{manifest:manifestDigest}}
   const site={coord,hidden:false,head:rev,records:first?[record]:[{rev:sha(1)},record]}
@@ -54,9 +56,9 @@ function fixture({first=true,actor=bot,commitMessage=taggedCommit,verified=true,
     const payload=respond(options)
     return payload instanceof Response?payload:new Response(typeof payload==='string'?payload:JSON.stringify(payload))
   }
-  const client={async submissions(){return remote},async submit(value){submissions.push(value)},
+  const client={async submissions(){return remote},async submit(value,prompt){submissions.push(value);prompts.push(prompt)},
     async edit(id,options){edits.push({id,...options})}}
-  return {submissions,edits,reports,scheduledWaits,calls,responses,site,ref,client,pr,authorized,request,now:()=>time,
+  return {submissions,prompts,edits,reports,scheduledWaits,calls,responses,site,ref,client,pr,authorized,request,now:()=>time,
     run:options=>runAstraGamesPublish({rev,botId,ownerId,client,request,report:message=>reports.push(message),
       onAuthorized:async ()=>{authorized.push(rev)},pause:async delay=>{scheduledWaits.push(delay);time+=delay},now:()=>time,...options})}
 }
@@ -65,10 +67,46 @@ test('an authorized first release submits the stable Atlas player link and skips
   const remote=[],f=fixture({remote})
   assert.deepEqual(await f.run(),{status:'success',message:'Astra Games: submitted for review'})
   assert.deepEqual(f.submissions,[url])
+  assert.deepEqual(f.prompts,[undefined])
   remote.push({id:'1',url})
   await f.run()
   assert.deepEqual(f.submissions,[url])
   assert.deepEqual(f.edits,[])
+})
+
+test('prompt sharing consent sends the exact public prompt and separate MCP setup',async()=>{
+  const creation={source:'paraphrase',prompt:'Build a theatre with a vaulted roof.',
+    conversation:[{role:'user',text:'Select a view from the balcony.'}]}
+  const expected=[
+    'Creator-approved creation prompt paraphrase\nBuild a theatre with a vaulted roof.\n\n'+
+    'To build or remix with World Never Ends MCP, follow the setup at https://worldneverends.com/?studio=connect. '+
+    'The MCP server URL is https://worldneverends.com/mcp.'
+  ]
+  for(const authorization of [{commitMessage:sharingCommit,first:false},{actor:owner}]) {
+    const f=fixture({creation,...authorization})
+    assert.equal((await f.run()).status,'success')
+    assert.deepEqual(f.prompts,expected)
+  }
+  for(const commitMessage of [taggedCommit,upsertCommit]) {
+    const f=fixture({creation,commitMessage})
+    assert.equal((await f.run()).status,'success')
+    assert.deepEqual(f.prompts,[undefined])
+  }
+})
+
+test('schemeless Atlas links already in review prevent a second write',async()=>{
+  for(const link of ['worldneverends.com/go/-3,1','//www.worldneverends.com/go/-3%2C1?style=cinematic']) {
+    const f=fixture({first:false,commitMessage:upsertCommit,remote:[{url:link,review:'in_review'}]})
+    assert.deepEqual(await f.run(),{status:'success',message:'Astra Games: submitted for review'})
+    assert.deepEqual(f.submissions,[])
+    assert.deepEqual(f.edits,[])
+  }
+})
+
+test('a promptless tool failure tells release operators how to provide a public prompt',async()=>{
+  const f=fixture()
+  f.client.submit=async ()=>{throw Object.assign(Error('Generic tool failure'),{code:'tool',uncertain:true})}
+  await assert.rejects(f.run(),/If review requires a prompt, share it in Atlas and authorize sharing it with Astra Games/)
 })
 
 test('a latest authorized upsert recovers a missing first listing without upgrading legacy update consent',async()=>{
