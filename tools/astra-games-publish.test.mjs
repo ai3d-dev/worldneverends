@@ -74,13 +74,21 @@ test('an authorized first release submits the stable Atlas player link and skips
   assert.deepEqual(f.edits,[])
 })
 
-test('prompt sharing consent sends the exact public prompt and separate MCP setup',async()=>{
+test('prompt sharing consent sends MCP setup followed by the exact public prompt and all selected turns',async()=>{
   const creation={source:'paraphrase',prompt:'Build a theatre with a vaulted roof.',
-    conversation:[{role:'user',text:'Select a view from the balcony.'}]}
+    conversation:[
+      {role:'user',text:'Select a view from the balcony.'},
+      {role:'assistant',text:'I saved the balcony and stage views.'},
+      {role:'user',text:'Open at the balcony.'}
+    ]}
   const expected=[
-    'Creator-approved creation prompt paraphrase\nBuild a theatre with a vaulted roof.\n\n'+
     'To build or remix with World Never Ends MCP, follow the setup at https://worldneverends.com/?studio=connect. '+
-    'The MCP server URL is https://worldneverends.com/mcp.'
+    'The MCP server URL is https://worldneverends.com/mcp.\n\n'+
+    'Creator-approved creation prompt paraphrase\nBuild a theatre with a vaulted roof.\n\n'+
+    'Selected creation conversation shared by the creator\n\n'+
+    'Creator\nSelect a view from the balcony.\n\n'+
+    'Assistant\nI saved the balcony and stage views.\n\n'+
+    'Creator\nOpen at the balcony.'
   ]
   for(const authorization of [{commitMessage:sharingCommit,first:false},{actor:owner}]) {
     const f=fixture({creation,...authorization})
@@ -92,6 +100,15 @@ test('prompt sharing consent sends the exact public prompt and separate MCP setu
     assert.equal((await f.run()).status,'success')
     assert.deepEqual(f.prompts,[undefined])
   }
+})
+
+test('prompt sharing consent accepts a public prompt without conversation turns',async()=>{
+  const f=fixture({commitMessage:sharingCommit,creation:{prompt:'Build a theatre.'}})
+  assert.equal((await f.run()).status,'success')
+  assert.equal(f.prompts[0],
+    'To build or remix with World Never Ends MCP, follow the setup at https://worldneverends.com/?studio=connect. '+
+    'The MCP server URL is https://worldneverends.com/mcp.\n\n'+
+    'Creation prompt shared by the creator\nBuild a theatre.')
 })
 
 test('schemeless Atlas links already in review prevent a second write',async()=>{
