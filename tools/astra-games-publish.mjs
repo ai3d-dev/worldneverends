@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto'
 import {setTimeout as wait} from 'node:timers/promises'
 import {pathToFileURL} from 'node:url'
 import {astraGamesClient} from './astra-games-client.mjs'
+import {createAstraGamesQuota} from './astra-games-quota.mjs'
 
 const atlas='ai3d-dev/worldneverends',repoId=1501158252
 const github='https://api.github.com/repos/'+atlas
@@ -301,7 +302,7 @@ const listingText=(value,max)=>value.length<=max?value:value.slice(0,max-1).repl
 
 const astraPage=value=>typeof value==='string'&&/^https:\/\/astra-games\.ycombinator\.com\/g\/[a-z0-9][a-z0-9-]*\/?$/i.test(value)?value:undefined
 
-export async function runAstraGamesPublish({rev,deliveryCommit,botId,ownerId,client,githubToken,request=fetch,report=console.log,
+export async function runAstraGamesPublish({rev,deliveryCommit,botId,ownerId,client,githubToken,quota,request=fetch,report=console.log,
   onAuthorized=()=>{},pause=wait,now=()=>performance.now(),liveWaitMs=330000}) {
   assert(validSha(rev),'Specify an exact released Atlas revision')
   assert(deliveryCommit===undefined||validSha(deliveryCommit),'Invalid just-published Atlas delivery commit')
@@ -335,6 +336,7 @@ export async function runAstraGamesPublish({rev,deliveryCommit,botId,ownerId,cli
   const matching=async ()=>(await client.submissions()).filter(entry=>atlasLink(entry.url)?.coord===coord)
   const noMatch=()=>skipped('Astra Games: no matching listing')
   const canSubmit=first||consent!=='legacy'
+  let reserved=false
   for(let attempt=0;attempt<2;attempt++) {
     const existing=await matching()
     const [listing]=existing
@@ -346,7 +348,14 @@ export async function runAstraGamesPublish({rev,deliveryCommit,botId,ownerId,cli
     if(!await waitForLiveWorld(request,send,world,playback))return superseded()
 
     try {
-      if(!listing)return submitted(await client.submit(url,prompt))
+      if(!listing) {
+        assert(quota?.reserve,'Astra Games submission quota is unavailable.')
+        if(!reserved) {
+          if(!await quota.reserve())return skipped('Astra Games: daily submission limit reached')
+          reserved=true
+        }
+        return submitted(await client.submit(url,prompt))
+      }
       assert(typeof manifest.title==='string'&&manifest.title.trim()&&typeof manifest.description==='string'&&manifest.description.trim(),
         'Missing Atlas listing title or description')
       const result=await client.edit(listing.id,{title:listingText(manifest.title,80),description:listingText(manifest.description,200)})
@@ -374,7 +383,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
     console.error('Set ASTRA_GAMES_TOKEN in the protected Astra Games environment.')
     process.exitCode=1
   }else runAstraGamesPublish({rev:process.argv[2],deliveryCommit:process.env.ATLAS_DELIVERY_COMMIT||undefined,botId:Number(process.env.WNE_ATLAS_INTAKE_BOT_ID),
-    ownerId:Number(process.env.WNE_ASTRA_GAMES_OWNER_ID),client:astraGamesClient(token),githubToken:process.env.GITHUB_TOKEN}).catch(error=>{
+    ownerId:Number(process.env.WNE_ASTRA_GAMES_OWNER_ID),client:astraGamesClient(token),githubToken:process.env.GITHUB_TOKEN,
+    quota:{reserve:()=>createAstraGamesQuota({token:process.env.GITHUB_TOKEN}).reserve()}}).catch(error=>{
     console.error(error.message)
     process.exitCode=1
   })
