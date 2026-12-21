@@ -1,0 +1,3 @@
+units("mm")
+slab = box(1000,1000,1000)
+peg = cyl(500,1000,segs=12)
