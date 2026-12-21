@@ -1,0 +1,6 @@
+units("mm")
+box = box(1000,1000,1000)
+cyl = cyl(500,1000,segs=16)
+cone = cone(500,0,1000,segs=16)
+ball = sphere(500,segs=16,rings=8)
+torus = torus(450,50,segs=32,rings=8)
