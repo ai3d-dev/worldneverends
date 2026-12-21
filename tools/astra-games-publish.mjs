@@ -55,9 +55,18 @@ function atlasLink(link) {
 
 function submissionPrompt(creation) {
   if(typeof creation?.prompt!=='string'||!creation.prompt.trim())return
-  const heading=creation.source==='paraphrase'?'Creator-approved creation prompt paraphrase':
-    creation.source==='excerpt'?'Creator-approved creation prompt excerpt':'Creation prompt shared by the creator'
-  return `${heading}\n${creation.prompt}\n\nTo build or remix with World Never Ends MCP, follow the setup at ${player}/?studio=connect. The MCP server URL is ${player}/mcp.`
+  const {prompt,source,conversation=[]}=creation
+  const heading=source==='paraphrase'?'Creator-approved creation prompt paraphrase':
+    source==='excerpt'?'Creator-approved creation prompt excerpt':'Creation prompt shared by the creator'
+  const sections=[
+    `To build or remix with World Never Ends MCP, follow the setup at ${player}/?studio=connect. The MCP server URL is ${player}/mcp.`,
+    `${heading}\n${prompt}`
+  ]
+  if(conversation.length) {
+    const turns=conversation.map(({role,text})=>`${role==='user'?'Creator':'Assistant'}\n${text}`)
+    sections.push(['Selected creation conversation shared by the creator',...turns].join('\n\n'))
+  }
+  return sections.join('\n\n')
 }
 
 async function responseBytes(response,limit) {
