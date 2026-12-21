@@ -1,0 +1,3 @@
+units("mm")
+block = box(1000,1000,1000)
+post = cyl(500,1000,segs=16)
