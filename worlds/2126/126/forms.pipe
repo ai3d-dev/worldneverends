@@ -1,0 +1,6 @@
+units("mm")
+waterplane = sheet([[(-500,-500,0),(500,-500,0)],[(-500,500,0),(500,500,0)]],t=1)
+box = box(1000,1000,1000)
+post = cyl(500,1000,segs=12)
+orb = sphere(500,segs=16,rings=8)
+stone = sphere(500,segs=9,rings=5)
