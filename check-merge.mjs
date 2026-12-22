@@ -76,9 +76,15 @@ function ownerRevisionApproved(coord,base,head,merge){
     priorTree:'42e798283013c740f0d69c9e0ab178e2290fc705',
     nextTree:'491c570a0b786cc9dc4bb242d5c39bcbfd2c3422'
   }]
+  const hamburgRevision={
+    head:'36b1ade8b73b4938399978c1c728bf5ff9c1fd33',
+    priorTree:'ccb48cf26b7706e9f9f8a848f4e7cded3caf7c44',
+    nextTree:'8892796771ffab5cab99eef2f90ce6aad4ad6cc2'
+  }
   const approved=coord==='1,0'?globeRevisions.find(item=>item.head===head):
     coord==='0,1'&&head===sutroRevision.head?sutroRevision:
-    coord==='-1,1'?lincolnRevisions.find(item=>item.head===head):citationRevisions[coord]
+    coord==='-1,1'?lincolnRevisions.find(item=>item.head===head):
+    coord==='-2,-2'?hamburgRevision:citationRevisions[coord]
   if(!approved||approved.head!==head) return false
   const treeAt=commit=>git('rev-parse',commit+':'+worldPath(coord)).toString().trim()
   return treeAt(base)===approved.priorTree&&treeAt(merge)===approved.nextTree
