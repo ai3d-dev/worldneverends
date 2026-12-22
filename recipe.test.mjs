@@ -15,6 +15,8 @@ const example='examples/worlds/1/-1/'
 const world=readFileSync(example+'world.json')
 const source=readFileSync(example+'forms.pipe')
 const data=await unpack('1,-1',world,source)
+const referenceLink={kind:'website',url:'https://example.com/collections/theatre'}
+const referenceImage={kind:'image',mimeType:'image/png',width:640,height:480,digest:'a'.repeat(64)}
 const triangle='vertex(0,0,0); vertex(1,0,0); vertex(0,1,0); tri(0,1,2);'
 const altered={
   programs:{fin:triangle},slots:{fin:['stone']},objects:[['fin','stone',0,0,0,1,1,1]],
@@ -113,6 +115,29 @@ test('private details are rejected in prompts and replies without being repeated
   }
   validateCreation({prompt:'Set a brass/wood scale of 1:10. Hide a secret door near the 3.5 m arch.'})
 })
+test('creation references survive package loading and bind to the recipe digest',async()=>{
+  const github={kind:'github',url:'https://github.com/example/theatre/tree/'+'a'.repeat(40)}
+  const references=[github,referenceLink,referenceImage,{kind:'image',width:99999,height:99999},{kind:'image'}]
+  const manifest=Buffer.from(JSON.stringify({...JSON.parse(world),references}))
+  const read=await unpack(data.coord,manifest,source)
+  assert.deepEqual(read.references,references)
+  assert.notEqual(digest(read),digest(data))
+  const unsafeLinks=[
+    'http://example.com/','https://example.com:443/','https://example.com/?key=abc',
+    'https://example.com/#abc','https://example.com@elsewhere.com/','https://docs.internal/',
+    'https://127.0.0.1/','https://EXAMPLE.COM/path','https://example.com/station/../theatre',
+    'https://worldneverends.com/preview/private','https://www.worldneverends.com/s%68are/private'
+  ].map(url=>[{...referenceLink,url}])
+  for(const references of [
+    [],[referenceLink,referenceLink],[referenceImage,{...referenceImage,kind:'image'}],
+    [{...referenceLink,extra:'private value'}],
+    [{kind:'github',url:'https://github.com/example/theatre'}],
+    [{kind:'github',url:github.url.replace('/tree/','/commit/')}],
+    [{kind:'image',width:640}],[{...referenceImage,height:100000}],
+    [{...referenceImage,digest:'abc'}],[{...referenceImage,mimeType:'image/gif'}],
+    [{...referenceImage,data:'base64'}],...unsafeLinks
+  ]) await assert.rejects(validate({...data,references}),/recipe\.references/)
+})
 test('atlas thumbnail settings select the documented orthographic camera',async()=>{
   const {thumbnail}=JSON.parse(readFileSync('kit.json'))
   const preset=JSON.parse(readFileSync(thumbnail.recipe))
@@ -193,6 +218,10 @@ test('inspect untrusted merges without running their tree and race two claims',a
   claim(shared.merge,'same prompt',{editPolicy:'open',creation})
   assert.throws(()=>claim(shared.merge,'removed prompt',{editPolicy:'open'}))
   assert.throws(()=>claim(shared.merge,'changed prompt',{editPolicy:'open',creation:{prompt:'Make a lake.'}}))
+  const referenced=claim(root,'referenced',{editPolicy:'open',references:[referenceLink]})
+  claim(referenced.merge,'appended reference',{editPolicy:'open',references:[referenceLink,referenceImage]})
+  assert.throws(()=>claim(referenced.merge,'removed reference',{editPolicy:'open'}))
+  assert.throws(()=>claim(referenced.merge,'reordered reference',{editPolicy:'open',references:[referenceImage,referenceLink]}))
   // Even offline, a local override must never bypass byte verification.
   const command=resolve('verify.mjs')
   assert.throws(()=>execFileSync(process.execPath,[command,root,first.head,first.merge],{
@@ -234,6 +263,9 @@ test('inspect untrusted merges without running their tree and race two claims',a
   assert.equal(legacy.engine,'wne-forms-v1')
   assert.equal(legacy.declaredEngine,'sculta@0.4.7')
   assert.equal(legacy.files['forms.pipe'],data.hashes['forms.pipe'])
+  const withReferences=verify({references:[referenceLink,referenceImage]})
+  assert.deepEqual(withReferences.forms,legacy.forms)
+  assert.equal(withReferences.instanceTriangles,legacy.instanceTriangles)
   const report=verify(altered)
   assert.equal(report.workerSha256,JSON.parse(readFileSync('kit.json')).playerWorker.sha256)
   assert.deepEqual(report.forms,legacy.forms)

@@ -111,6 +111,12 @@ Use a single line of plain text for the prompt (1–2,000 characters). Optionall
 
 Review the text by hand. Keep only the creative request and relevant replies. Remove personal information, links, local paths, keys and private identifiers. Keep raw chats, tool output and hidden instructions out of the recipe. Validation catches some common disclosures. Submission makes the files public in Git history, even if you later remove the prompt. Changing a published prompt or conversation requires owner approval.
 
+### Credit creation references
+
+The optional `references` array records up to 32 distinct resources used to create a world. Use `kind: "github"` with a public repository URL pinned to a full commit, and `kind: "website"` with the normalized public HTTPS URL of any other linked reference. URLs must omit credentials, ports, queries and fragments. For an uploaded image, use `kind: "image"`. When known, include its `mimeType`, both dimensions (`width` and `height`), or the `digest` of the submitted image bytes. Keep image bytes and private file details out of `world.json`.
+
+Review the exact reference records with the creator before making them public. The Atlas includes approved references in the world's citation. An open proposal can append references used for its changes. Editing, reordering or removing inherited references requires owner approval.
+
 ## One stage, two styles
 
 See how a reusable stylesheet changes the same stage. Click either view to try it in the player.
