@@ -2,6 +2,7 @@ import { validatePipe } from './engine/policy.js'
 import { checkMesh } from './engine/mesh.js'
 import { presets, palettes } from './engine/styles.js'
 import { variation } from './engine/variants.js'
+import { checkInputReferenceDetails } from './src/reference-provenance.js'
 
 const num = (minimum = -1e6, maximum = 1e6) => ({type:'number',minimum,maximum})
 const n = num(), positive = {...num(),exclusiveMinimum:0}
@@ -160,8 +161,18 @@ const creation = {
   required:['prompt'],
   description:'Optional public prompt and selected creative turns. Include only text the creator has reviewed and chosen to share. Omit private details, credentials, links and session history.'
 }
+const referenceUrl = {...pattern('^https://'),maxLength:1024}
+const referenceImage = {
+  ...record({kind:exact('image'),mimeType:{enum:['image/png','image/jpeg']},
+    width:boundedInt(1,99999),height:boundedInt(1,99999),digest:sha256}),
+  required:['kind'],dependentRequired:{width:['height'],height:['width']}
+}
+const references = {
+  ...list(choice(record({kind:{enum:['github','website']},url:referenceUrl}),referenceImage),32,1),
+  uniqueItems:true
+}
 const fields = {
-  version:exact(1), coord, title:text(120), description:text(2000), credit:text(300), citation, creation,
+  version:exact(1), coord, title:text(120), description:text(2000), credit:text(300), citation, creation, references,
   rights:text(500), editPolicy:{enum:['owner','open']},
   parent:choice(exact(null),record({coord,rev:pattern('^[a-f0-9]{40}(?:[a-f0-9]{24})?$')})),
   seed:integer,engine:{enum:['wne-forms-v1','sculta@0.4.7']},units:exact('m'),
@@ -186,7 +197,7 @@ for(const key of ['programs','slots','materials','surfaces','floors','walls','st
 }
 fields.variants = {...dict(variant,3),minProperties:0}
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['citation','creation','animation','characters','behaviors','programs','slots','surfaces','environment','lighting','fixtures','physics','style','variants'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','programs','slots','surfaces','environment','lighting','fixtures','physics','style','variants'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -351,6 +362,7 @@ async function validateVersion(recipe,reviewed){
   const error=issue(schema,recipe,'recipe')
   if(error) throw Error('Invalid '+error)
   if(recipe.creation) validateCreation(recipe.creation)
+  if(recipe.references) checkInputReferenceDetails(recipe.references)
   if(recipe.style?.treatment && recipe.style.preset!==treatmentPreset.const)
     throw Error('Invalid recipe.style.treatment. Playhouse requires the cinematic preset.')
   if(recipe.style?.focus && recipe.style.preset!==treatmentPreset.const)

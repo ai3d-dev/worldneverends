@@ -148,6 +148,77 @@
       ],
       "description": "Optional public prompt and selected creative turns. Include only text the creator has reviewed and chosen to share. Omit private details, credentials, links and session history."
     },
+    "references": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "github",
+                  "website"
+                ]
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https://",
+                "maxLength": 1024
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "url"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "image"
+              },
+              "mimeType": {
+                "enum": [
+                  "image/png",
+                  "image/jpeg"
+                ]
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 99999
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 99999
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ],
+            "dependentRequired": {
+              "width": [
+                "height"
+              ],
+              "height": [
+                "width"
+              ]
+            }
+          }
+        ]
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "uniqueItems": true
+    },
     "rights": {
       "type": "string",
       "minLength": 1,
