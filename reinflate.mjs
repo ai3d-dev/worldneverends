@@ -19,6 +19,9 @@ const manifest=fileURLToPath(new URL('./kit.json',import.meta.url))
 const {engine,playerWorker}=JSON.parse(readFileSync(manifest))
 const runner=fileURLToPath(new URL('./engine/player.mjs',import.meta.url))
 const limitBytes=2*1024*1024
+// Independent form, program and packed buffers can total 64 MiB. Leave
+// space in the checked child transfer for the reviewed graph and framing.
+const replyLimitBytes=72*1024*1024
 
 async function download(){
   assert.match(playerWorker.path,/^\/assets\/worker-[a-zA-Z0-9_-]{8}\.js$/)
@@ -72,7 +75,7 @@ async function verifiedPlayer(){
       const result=execFileSync(process.execPath,[
         permission,'--allow-fs-read='+runner,'--allow-fs-read='+manifest,
         '--experimental-vm-modules','--no-warnings','--max-old-space-size=256',runner
-      ],{env:{},input:serialize({bytes,data}),maxBuffer:64*1024*1024,timeout:12000,killSignal:'SIGKILL'})
+      ],{env:{},input:serialize({bytes,data}),maxBuffer:replyLimitBytes,timeout:12000,killSignal:'SIGKILL'})
       output=deserialize(result)
     }catch(cause){throw unavailable(cause)}
     if(output.error){
