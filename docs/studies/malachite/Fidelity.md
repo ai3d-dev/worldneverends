@@ -1,5 +1,7 @@
 # Malachite viewer fidelity
 
+**Historical comparison.** These measurements cover the original four exhibits. [The updated R4](R4.md#updated-atlas-exhibit) preserves the full closed mesh and adds texture maps. R1 through R3 retain the earlier conversion.
+
 The Atlas export kept the lighter’s overall shape. Fine relief, texture and the fitted response of the metal to light lost detail in the conversion. Across all four published revisions, the live player rebuilt the reviewed JSON with the pinned geometry worker. The largest losses were already present in what the export wrote to JSON.
 
 ## Walkable lighter
