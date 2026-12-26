@@ -61,6 +61,30 @@ const citationRevisions = {
     nextTree:'b5dc269a8f09080f1b4c6e6ce7f4fdbcb7920188'
   }
 }
+// Owner-approved report links and descriptions for the four Malachite exhibits.
+const malachiteReportRevisions = {
+  "10000,10000": {
+    "head": "508e5216b159e0805d6cdee816437940e18a3a07",
+    "priorTree": "902fb787f5efd2de5353dbd733741a88a9f1e8b9",
+    "nextTree": "4808b4c29cf835578696307142d5d7b75d6f3f50"
+  },
+  "10001,10000": {
+    "head": "d27a99ef015a6333beb96e16666543e8e24c7005",
+    "priorTree": "80e565b2bbcf5b0654736bfad2763b353bd6dc8f",
+    "nextTree": "40e2ef94f6ac588d15b9203c2f35d94398178527"
+  },
+  "10002,10000": {
+    "head": "6d60a17a6441a1b19422931772e83e6e792957e9",
+    "priorTree": "344b280de6ad911221fd054497e91bbb3218f184",
+    "nextTree": "780cc301c9147fda49a9d0575877ddc4a3adf53b"
+  },
+  "10003,10000": {
+    "head": "6a73362e7a3cf5e65800c4a9b556f934cd009979",
+    "priorTree": "d0843dbb5f553ba1c97c3c0cb9cdd9fe12eedef3",
+    "nextTree": "0d4f6d968fb99740a4cfe1e4fd90fe5258b8c0fe"
+  }
+}
+
 function ownerRevisionApproved(coord,base,head,merge){
   const sutroRevision={
     head:'a487195209f345fcef8967d05172e2baab3cc185',
@@ -84,7 +108,7 @@ function ownerRevisionApproved(coord,base,head,merge){
   const approved=coord==='1,0'?globeRevisions.find(item=>item.head===head):
     coord==='0,1'&&head===sutroRevision.head?sutroRevision:
     coord==='-1,1'?lincolnRevisions.find(item=>item.head===head):
-    coord==='-2,-2'?hamburgRevision:citationRevisions[coord]
+    coord==='-2,-2'?hamburgRevision:(citationRevisions[coord]??malachiteReportRevisions[coord])
   if(!approved||approved.head!==head) return false
   const treeAt=commit=>git('rev-parse',commit+':'+worldPath(coord)).toString().trim()
   return treeAt(base)===approved.priorTree&&treeAt(merge)===approved.nextTree
