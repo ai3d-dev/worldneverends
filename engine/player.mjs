@@ -13,7 +13,7 @@ assert.equal(createHash('sha256').update(bytes).digest('hex'),playerWorker.sha25
   'Player worker digest mismatch')
 let reply
 const self={postMessage(value){reply=value}}
-const context=createContext({self,crypto,TextEncoder,TextDecoder,atob,btoa},
+const context=createContext({self,crypto,TextEncoder,TextDecoder,atob,btoa,ReadableStream,DecompressionStream},
   {codeGeneration:{strings:false,wasm:true}})
 const worker=new SourceTextModule(bytes.toString('utf8'),{context})
 await worker.link(()=>{throw Error('Unexpected player worker import')})

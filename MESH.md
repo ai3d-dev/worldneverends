@@ -78,3 +78,22 @@ The [reconstruction checks](engine/budgets.js) run for the base world and every 
 - Combined mesh programs may use up to 12,000,000 fuel units, 250,000 vertices, 320,000 triangles, 120,000 edges and 24 MiB of output buffers. Pipe forms have separate limits of 200,000 triangles and 16 MiB of geometry buffers.
 - Aim for a `geometryCost` of 1,400,000 or less. The hard limit is 1,800,000 primitives for the base world and each variant, checked separately. The total counts triangles, explicit edges and vertices of meshes without faces for every placement, plus built-in character geometry. Reuse a static mesh across placements to share its geometry buffers. Each instance still counts toward the limit. Skins have a separate combined limit of 65,536 vertices.
 - Keep `drawGroups` at or below 320. Each shape and material pair counts once. Each skin counts separately, and built-in characters share their body groups. Line and point batches are limited to 192 placements each. Check the intended style in the player as surface overrides can combine batches.
+
+## Pack an authored mesh
+
+Use `packedMeshes` in `world.json` to preserve dense indexed geometry from an external model. Each key names a shape that `objects` can place in metres, just like a Pipe form or a mesh program. The existing `slots` map assigns up to sixteen material names to its optional face material indices. Packed meshes participate in the same placement budget and share geometry buffers across placements. They remain fixed across variants and can be used as rigid geometry or character attachments.
+
+Each value has five keys. Set `encoding` to `gzip-f32-v1`, `vertices` to the vertex count, `triangles` to the triangle count, `channels` to a bit mask, and `data` to a standard base64 string containing the gzip payload. The payload consists of these fields in order.
+
+| Field | Element type | Elements |
+| --- | --- | ---: |
+| Positions in Y-up metres | Float32 | 3 per vertex |
+| Normals | Float32 | 3 per vertex |
+| UVs, when `channels & 1` | Float32 | 2 per vertex |
+| Linear RGB, when `channels & 2` | Float32 | 3 per vertex |
+| Triangle indices, zero-based | Uint32 | 3 per triangle |
+| Face material slot, when `channels & 4` | Uint8 | 1 per triangle |
+
+Within each Float32 or Uint32 field, form complete little-endian words first. Append the bytes from lane zero for every word, then lane one, lane two and lane three. Begin the next field with its own lane zero. Append slot bytes directly, then gzip the whole sequence. The format preserves the supplied vertex and index order and the original Float32 values, including optional UVs and colors.
+
+The combined limit is 32 packed meshes, 400,000 vertices, 750,000 triangles, 24 MiB of decoded buffers and 4 MiB of base64 text. The complete recipe must also fit the existing 5 MiB limit. A packed mesh needs at least three vertices and one triangle. The reconstruction checks the declared length, indices, attributes and slot bounds before publication. The packed budget is separate from Pipe and mesh program budgets.

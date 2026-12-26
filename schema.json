@@ -377,7 +377,7 @@
         "minItems": 1
       },
       "minProperties": 0,
-      "maxProperties": 16
+      "maxProperties": 48
     },
     "programs": {
       "type": "object",
@@ -391,6 +391,52 @@
       },
       "minProperties": 0,
       "maxProperties": 16
+    },
+    "packedMeshes": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(?!(?:__proto__|__defineGetter__|__defineSetter__|__lookupGetter__|__lookupSetter__|constructor|prototype|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)[a-zA-Z_][a-zA-Z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "encoding": {
+            "const": "gzip-f32-v1"
+          },
+          "vertices": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 400000
+          },
+          "triangles": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 750000
+          },
+          "channels": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "data": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+/]+={0,2}(?![\\s\\S])",
+            "minLength": 4,
+            "maxLength": 4194304
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "encoding",
+          "vertices",
+          "triangles",
+          "channels",
+          "data"
+        ]
+      },
+      "minProperties": 0,
+      "maxProperties": 32
     },
     "surfaces": {
       "type": "object",
@@ -2255,7 +2301,7 @@
               "minItems": 1
             },
             "minProperties": 0,
-            "maxProperties": 16
+            "maxProperties": 48
           },
           "materials": {
             "type": "object",

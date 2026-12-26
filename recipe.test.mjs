@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmSync,symlinkSync,unlinkSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
+import {gzipSync} from 'node:zlib'
 import {tmpdir} from 'node:os'
 import {resolve,join} from 'node:path'
 import {schema,coordinate,validate,validateCreation,hash} from './validate.mjs'
@@ -23,6 +24,23 @@ const altered={
   variants:{restored:{label:'Restored',programs:{fin:triangle+' tri(2,1,0);'},slots:{fin:['gold']}}}
 }
 
+function packedTriangle(){
+  const fields=[
+    [0,0,0,1,0,0,0,1,0], [0,0,1,0,0,1,0,0,1],
+    [0,0,1,0,0,1], [1,0,0,0,1,0,0,0,1], [0,1,2]
+  ]
+  const planes=fields.map((values,field)=>{
+    const words=Buffer.alloc(values.length*4)
+    for(const [i,value] of values.entries()){
+      if(field===4)words.writeUInt32LE(value,i*4)
+      else words.writeFloatLE(value,i*4)
+    }
+    return Buffer.from([0,1,2,3].flatMap(byte=>values.map((_,i)=>words[i*4+byte])))
+  })
+  return {encoding:'gzip-f32-v1',vertices:3,triangles:1,channels:7,
+    data:gzipSync(Buffer.concat([...planes,Buffer.from([1])])).toString('base64')}
+}
+
 test('schema matches distribution and canonical addresses',()=>{
   assert.deepEqual(schema,JSON.parse(readFileSync('schema.json')))
   assert.equal(coordinate('0,-9007199254740991'),'0,-9007199254740991')
@@ -40,6 +58,22 @@ test('new and legacy engine labels retain separate recipe identities',async()=>{
   assert.notEqual(before,digest(data))
   assert.deepEqual(legacy.hashes,data.hashes)
   await assert.rejects(validate({...data,engine:'wne-forms-v2'}),/engine/)
+})
+test('packed mesh names, dimensions and aggregate budgets are validated before reconstruction',async()=>{
+  const stone=packedTriangle()
+  const base={...data,packedMeshes:{statue:stone},slots:{statue:['stone','gold']},
+    objects:[['statue','stone',0,0,0,1,1,1]]}
+  assert.deepEqual(await validate(base),base)
+  assert.notEqual(digest(base),digest(data))
+  for(const changes of [
+    {vertices:2},{triangles:0},{channels:8},{encoding:'float'},{data:'Zm8'},{data:'abc\n'}
+  ]) await assert.rejects(validate({...base,packedMeshes:{statue:{...stone,...changes}}}),/packedMesh|packed mesh/)
+  const pipeName=data.objects[0][0]
+  await assert.rejects(validate({...base,packedMeshes:{...base.packedMeshes,[pipeName]:stone}}),/shadows/)
+  await assert.rejects(validate({...base,programs:{statue:triangle}}),/shadows/)
+  await assert.rejects(validate({...base,packedMeshes:{statue:{...stone,vertices:300000},
+    other:{...stone,vertices:100001}}}),/Packed mesh budget/)
+  await assert.rejects(validate({...base,variants:{other:{label:'Other',packedMeshes:base.packedMeshes}}}),/unknown field/)
 })
 test('reading examples does not change the working directory',async()=>{
   const cwd=process.cwd()
@@ -274,6 +308,16 @@ test('inspect untrusted merges without running their tree and race two claims',a
   assert.notEqual(report.programs[0].geometrySha256,report.variants.restored.programs[0].geometrySha256)
   const invalid={...altered,variants:{invalid:{label:'Bad mesh',programs:{fin:'material(2); '+triangle}}}}
   assert.throws(()=>verify(invalid),/faceMaterials/)
+  const packed={packedMeshes:{statue:packedTriangle()},slots:{statue:['stone','gold']},
+    objects:[['statue','stone',0,0,0,1,1,1]],variants:{other:{label:'Other'}}}
+  const packedReport=verify(packed)
+  assert.equal(packedReport.geometryCost,1)
+  assert.deepEqual(packedReport.programs,[])
+  const [statue]=packedReport.packedMeshes
+  assert.deepEqual([statue.name,statue.vertices,statue.triangles,statue.edges],['statue',3,1,0])
+  assert.match(statue.geometrySha256,/^[a-f0-9]{64}$/)
+  assert.deepEqual(packedReport.variants.other.packedMeshes,packedReport.packedMeshes)
+  assert.throws(()=>verify({...packed,slots:{statue:['stone']}}),/faceMaterials/)
   const objects=Array(1000).fill(altered.objects[0])
   const variants={
     detailed:{label:'Detailed',programs:{fin:triangle+' for i in 0..1400 {tri(0,1,2);}'}},
@@ -288,7 +332,7 @@ test('inspect untrusted merges without running their tree and race two claims',a
 })
 test('kit pins the shipped validator and vocabulary',async()=>{
   const kit=JSON.parse(readFileSync('kit.json'))
-  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',budgets:'engine/budgets.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
+  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',packedMesh:'engine/packed-meshes.js',budgets:'engine/budgets.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
     assert.equal(await hash(readFileSync(file,'utf8')),kit[name+'Sha256'])
 })
 
