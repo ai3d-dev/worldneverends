@@ -1,6 +1,7 @@
 import { validatePipe } from './engine/policy.js'
 import { checkMesh } from './engine/mesh.js'
 import { packedMeshEntries, packedMeshLimits } from './engine/packed-meshes.js'
+import { textureSetLimits, validateTextureSets, verifyTextureSets } from './texture-sets.js'
 import { presets, palettes } from './engine/styles.js'
 import { variation } from './engine/variants.js'
 import { checkInputReferenceDetails } from './src/reference-provenance.js'
@@ -27,6 +28,10 @@ const surface = record({
   scale:num(.005,5000),roughness:num(0,1),metalness:num(0,1),bump:num(0,1)
 })
 surface.properties.uv = {type:'boolean'}
+surface.properties.textureSet = id
+surface.dependentSchemas = {
+  textureSet:{properties:{kind:exact('plain'),bump:exact(0),uv:exact(true),layer:false}}
+}
 const unit = num(0,1)
 surface.properties.physical = {
   ...record({
@@ -177,6 +182,11 @@ const packedMesh=record({
   triangles:boundedInt(1,packedMeshLimits.triangles),channels:boundedInt(0,7),
   data:{...pattern('^[A-Za-z0-9+/]+={0,2}(?![\\s\\S])'),minLength:4,maxLength:packedMeshLimits.encodedBytes}
 })
+const textureSet=record({
+  encoding:exact('gzip-u8-v1'),width:boundedInt(1,textureSetLimits.dimension),
+  height:boundedInt(1,textureSetLimits.dimension),channels:boundedInt(1,15),
+  data:{...pattern('^[A-Za-z0-9+/]+={0,2}(?![\\s\\S])'),minLength:4,maxLength:textureSetLimits.encodedBytes}
+})
 const fields = {
   version:exact(1), coord, title:text(120), description:text(2000), credit:text(300), citation, creation, references,
   rights:text(500), editPolicy:{enum:['owner','open']},
@@ -188,6 +198,7 @@ const fields = {
   slots:{...dict(list(id,16,1),16+packedMeshLimits.parts),propertyNames:meshName,minProperties:0},
   programs:{...dict({type:'string',maxLength:131072},16),propertyNames:meshName,minProperties:0},
   packedMeshes:{...dict(packedMesh,packedMeshLimits.parts),propertyNames:meshName,minProperties:0},
+  textureSets:{...dict(textureSet,textureSetLimits.sets),minProperties:0},
   surfaces:{...dict(surface,150),minProperties:0},environment,lighting,fixtures,physics,style,
   objects:list(choice(tuple(...shape),tuple(...shape,n,n,n)),24000,1),
   lights:list(tuple(n,n,n,color,num(0,1e5),num(0)),30),
@@ -204,7 +215,7 @@ for(const key of ['programs','slots','materials','surfaces','floors','walls','st
 }
 fields.variants = {...dict(variant,3),minProperties:0}
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','programs','packedMeshes','slots','surfaces','environment','lighting','fixtures','physics','style','variants'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','programs','packedMeshes','textureSets','slots','surfaces','environment','lighting','fixtures','physics','style','variants'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -418,6 +429,7 @@ async function validateVersion(recipe,reviewed){
     if(!names.has(shape)||!Object.hasOwn(recipe.materials,material))
       throw Error('Unknown shape or material at objects['+i+']')
   })
+  validateTextureSets(recipe)
   if(recipe.animation?.some(([i])=>i>=recipe.objects.length)) throw Error('Unknown animated object')
   validateCharacters(recipe)
   validatePools(recipe)
@@ -431,5 +443,7 @@ export async function validate(recipe,{reviewed=new Set()}={}){
   for(const id of Object.keys(recipe.variants??{})){
     await validateVersion(variation(recipe,id),reviewed)
   }
+  // A variant may change surface bindings but always uses the same bytes.
+  await verifyTextureSets(recipe.textureSets)
   return recipe
 }

@@ -73,6 +73,61 @@ A `plain` base has no bump map. Set its `bump` to zero or choose a mapped finish
 
 Set `uv` to `true` to use texture coordinates supplied by the mesh, or `false` to project the pattern in metres. The `water` surface has its own reflection treatment and accepts neither `physical` nor `layer`.
 
+## Pack UV texture maps
+
+Use `textureSets` to keep an authored finish on a [packed mesh](MESH.md#pack-an-authored-mesh), a mesh program or a Pipe shape. Every mapped shape needs triangles and a UV pair for each vertex. Split vertices where UVs differ across a seam. UVs increase to the right and upwards. The player clamps coordinates at the image edges.
+
+Export one or more sets as raw pixel arrays in a JSON file. Each set needs a width, a height and at least one map. This tiny `maps.json` example places a dull patch at the top left of a brass surface.
+
+```json
+{
+  "brassWear": {
+    "width": 2, "height": 2, "origin": "top-left",
+    "baseColor": [99,68,39, 213,169,84, 221,179,90, 205,161,80],
+    "roughness": [203,72,65,84],
+    "metalness": [66,233,241,225],
+    "normal": [121,132,255, 128,128,255, 128,128,255, 128,128,255]
+  }
+}
+```
+
+Each sample is an integer from 0 to 255. Use interleaved RGB or RGBA for colour and normals. The converter ignores alpha. For roughness and metalness, use one byte per pixel. Supply rows left to right, starting at the bottom by default. Set `origin` to `top-left` for a top-down export. Convert DirectX normals to OpenGL by inverting the green channel before packing.
+
+```sh
+node cli.mjs pack-textures maps.json > texture-fragment.json
+```
+
+Merge the resulting `textureSets` field into `world.json`. Assign the set by name through a material’s surface. For example, add these entries to the existing `materials` and `surfaces` dictionaries and use `castBrass` on the mesh or one of its slots.
+
+```json
+{
+  "materials": {"castBrass": "#ffffff"},
+  "surfaces": {
+    "castBrass": {
+      "kind": "plain", "scale": 1, "roughness": 1, "metalness": 1, "bump": 0,
+      "textureSet": "brassWear"
+    }
+  }
+}
+```
+
+Use `kind: "plain"`, zero bump and no layer. Omit `uv` or set it to `true`. The required `scale` field has no effect on these UVs. You can still use `physical` for clearcoat and other properties. Colour multiplies the material tint and any vertex colour, so use white to preserve the baked colour. Roughness and metalness multiply their corresponding surface values. Set these to 1 to preserve the maps and use the desired constant for any missing map. A variant can replace an existing surface to point at another set declared in the base recipe.
+
+Run `npm run validate -- 42,-17` with your coordinate. The validator checks compressed data, surface references and packed UV declarations. Publication reconstructs each version and verifies that every mapped placement has UVs and triangles. Review the finish in the full player with the original palette. Orbit around a seam and change the lighting to check that scratches stay in place and highlights move across them.
+
+### Texture encoding and limits
+
+Each named descriptor has `encoding` set to `gzip-u8-v1`, integer `width` and `height`, a nonzero `channels` bit mask and `data` containing standard base64 of the gzip payload. For a custom exporter, add the selected bit values and concatenate the corresponding byte planes in table order. Each plane has width × height bytes and starts at the bottom left. Store all red samples before all green samples, then all blue samples.
+
+| Bit value | Input map | Planes |
+| ---: | --- | --- |
+| 1 | `baseColor` | sRGB red, green, blue |
+| 2 | `roughness` | Linear roughness |
+| 4 | `metalness` | Linear metalness |
+| 8 | `normal` | Tangent-space X, Y, Z, positive green up, with −1 to +1 encoded as 0 to 255 |
+
+A set can be up to 2048 pixels on either axis. The combined limits are 16 sets, 4,194,304 pixels, 24 MiB of decoded planes and 4 MiB of base64 text. Geometry, textures and all other recipe data together must fit in 5 MiB. Only include texture data you have permission to publish. Check even unused sets, as their pixels are part of the public recipe.
+
 ## Mix two finishes
 
 Add one `layer` to a surface. The example above mixes smooth dark veins into rough pale stone. Each layer needs all eight fields.

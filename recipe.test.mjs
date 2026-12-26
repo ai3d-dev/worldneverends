@@ -333,6 +333,20 @@ test('inspect untrusted merges without running their tree and race two claims',a
   assert.match(statue.geometrySha256,/^[a-f0-9]{64}$/)
   assert.deepEqual(packedReport.variants.other.packedMeshes,packedReport.packedMeshes)
   assert.throws(()=>verify({...packed,slots:{statue:['stone']}}),/faceMaterials/)
+  const textureSets={wear:{encoding:'gzip-u8-v1',width:1,height:1,channels:2,
+    data:gzipSync(Buffer.from([85])).toString('base64')}}
+  const surfaces={gold:{kind:'plain',scale:1,roughness:1,metalness:1,bump:0,textureSet:'wear'}}
+  const mapped=verify({...packed,textureSets,surfaces})
+  assert.deepEqual(mapped.packedMeshes,packedReport.packedMeshes)
+  assert.notEqual(mapped.digest,packedReport.digest)
+  assert.equal(mapped.textureSets[0].name,'wear')
+  assert.match(mapped.textureSets[0].gzipSha256,/^[a-f0-9]{64}$/)
+  const uvTriangle='vertex(0,0,0); uv(0,0); vertex(1,0,0); uv(1,0); vertex(0,1,0); uv(0,1); tri(0,1,2);'
+  const textured={...altered,programs:{fin:uvTriangle},textureSets,surfaces}
+  // The restored version switches the slot to gold and removes the UVs.
+  assert.throws(()=>verify(textured),/UV/)
+  assert.throws(()=>verify({...textured,variants:{},slots:{fin:['gold']},
+    programs:{fin:'vertex(0,0,0); uv(0,0);'}}),/triangles/)
   const objects=Array(1000).fill(altered.objects[0])
   const variants={
     detailed:{label:'Detailed',programs:{fin:triangle+' for i in 0..1400 {tri(0,1,2);}'}},
@@ -347,7 +361,7 @@ test('inspect untrusted merges without running their tree and race two claims',a
 })
 test('kit pins the shipped validator and vocabulary',async()=>{
   const kit=JSON.parse(readFileSync('kit.json'))
-  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',packedMesh:'engine/packed-meshes.js',budgets:'engine/budgets.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
+  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',packedMesh:'engine/packed-meshes.js',textureSets:'texture-sets.js',budgets:'engine/budgets.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
     assert.equal(await hash(readFileSync(file,'utf8')),kit[name+'Sha256'])
 })
 

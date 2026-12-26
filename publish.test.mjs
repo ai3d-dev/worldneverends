@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import {unpack} from './recipe.mjs'
 import {digest} from './publish.mjs'
+import {packTextures} from './tools/pack-textures.mjs'
 
 const file=name=>readFileSync(new URL('./examples/worlds/1/-1/'+name,import.meta.url))
 const manifest=file('world.json'),forms=file('forms.pipe')
@@ -65,7 +66,7 @@ function fixture(t,initial=manifest) {
   // request inside the child, including tests of the real delivery command.
   const kit=join(realpathSync(dir),'kit'),network=join(dir,'network.mjs')
   mkdirSync(kit)
-  for(const name of ['publish.mjs','reinflate.mjs','recipe.mjs','check-merge.mjs','validate.mjs','engine','src','package.json'])
+  for(const name of ['publish.mjs','reinflate.mjs','recipe.mjs','check-merge.mjs','validate.mjs','texture-sets.js','engine','src','package.json'])
     cpSync(new URL('./'+name,import.meta.url),join(kit,name),{recursive:true})
   const playerWorker={path:'/assets/worker-12345678.js',sha256:sha('test worker')}
   writeFileSync(join(kit,'kit.json'),JSON.stringify({playerWorker}))
@@ -171,6 +172,28 @@ test('review stages the exact receipt and image, then publication advances a met
   const second=f.commit(tree,f.merge,f.commit(tree,f.merge))
   assert.throws(()=>f.review(second),/Owner-only change/)
   assert.equal(f.delivery(),published)
+})
+
+test('approval covers the baked finish and the index omits texture payloads',async t=>{
+  const mapped=async roughness=>Buffer.from(JSON.stringify({...JSON.parse(manifest),
+    programs:{tile:'vertex(0,0,0); uv(0,0); vertex(1,0,0); uv(1,0); vertex(0,1,0); uv(0,1); tri(0,1,2);'},
+    objects:[['tile','stone',0,0,0,1,1,1]],
+    surfaces:{stone:{kind:'plain',scale:1,bump:0,metalness:0,roughness:1,textureSet:'wear'}},
+    textureSets:await packTextures({wear:{width:1,height:1,roughness:[roughness]}})
+  }))
+  const bytes=await mapped(63)
+  const approved=digest(await unpack(recipe.coord,bytes,forms))
+  const other=digest(await unpack(recipe.coord,await mapped(64),forms))
+  const f=fixture(t,bytes)
+  assert.throws(()=>f.review(f.merge,other),/Reviewed digest mismatch/)
+  f.review(f.merge,approved)
+  f.accept(f.merge)
+  f.publish()
+  const index=f.read(indexKey).toString()
+  const [record]=JSON.parse(index).sites[0].records
+  assert.equal(record.digest,approved)
+  assert.equal(record.blobs.manifest,sha(bytes))
+  assert(!index.includes(JSON.parse(bytes).textureSets.wear.data))
 })
 
 test('automated review can retry the same head against a new base without reusing a stale receipt',t=>{
