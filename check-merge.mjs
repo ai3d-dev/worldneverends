@@ -85,6 +85,30 @@ const malachiteReportRevisions = {
   }
 }
 
+// Owner-approved Malachite panel and camera updates.
+const malachiteFidelityRevisions = {
+  "10000,10000": {
+    "head": "cd612673231dbec18ef45e711a225eeb90e3011e",
+    "priorTree": "4808b4c29cf835578696307142d5d7b75d6f3f50",
+    "nextTree": "896c330656e825cd23f4d0f36847da53f1331a23"
+  },
+  "10001,10000": {
+    "head": "e0f80df9c320c8aeeb6ab2650c2d657d5d697253",
+    "priorTree": "40e2ef94f6ac588d15b9203c2f35d94398178527",
+    "nextTree": "bb39d212f2d5371a0d7edaf220b5714e86f531a4"
+  },
+  "10002,10000": {
+    "head": "4f720edaa6cc5690710896485f8ddddf4a53c167",
+    "priorTree": "780cc301c9147fda49a9d0575877ddc4a3adf53b",
+    "nextTree": "f8071e27821ccf4caecf9f48ae9169c3ca8c23c2"
+  },
+  "10003,10000": {
+    "head": "1d14611809704be48669aa0c99be5d1285a050f3",
+    "priorTree": "0d4f6d968fb99740a4cfe1e4fd90fe5258b8c0fe",
+    "nextTree": "e13d5dc0bf29a9fc69e1c8e0c3737aacbde74fd8"
+  }
+}
+
 function ownerRevisionApproved(coord,base,head,merge){
   const sutroRevision={
     head:'a487195209f345fcef8967d05172e2baab3cc185',
@@ -108,7 +132,7 @@ function ownerRevisionApproved(coord,base,head,merge){
   const approved=coord==='1,0'?globeRevisions.find(item=>item.head===head):
     coord==='0,1'&&head===sutroRevision.head?sutroRevision:
     coord==='-1,1'?lincolnRevisions.find(item=>item.head===head):
-    coord==='-2,-2'?hamburgRevision:(citationRevisions[coord]??malachiteReportRevisions[coord])
+    coord==='-2,-2'?hamburgRevision:(citationRevisions[coord]??malachiteReportRevisions[coord]??malachiteFidelityRevisions[coord])
   if(!approved||approved.head!==head) return false
   const treeAt=commit=>git('rev-parse',commit+':'+worldPath(coord)).toString().trim()
   return treeAt(base)===approved.priorTree&&treeAt(merge)===approved.nextTree
