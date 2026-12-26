@@ -132,7 +132,8 @@ function ownerRevisionApproved(coord,base,head,merge){
   const approved=coord==='1,0'?globeRevisions.find(item=>item.head===head):
     coord==='0,1'&&head===sutroRevision.head?sutroRevision:
     coord==='-1,1'?lincolnRevisions.find(item=>item.head===head):
-    coord==='-2,-2'?hamburgRevision:(citationRevisions[coord]??malachiteReportRevisions[coord]??malachiteFidelityRevisions[coord])
+    coord==='-2,-2'?hamburgRevision:(malachiteFidelityRevisions[coord]?.head===head?malachiteFidelityRevisions[coord]:
+     citationRevisions[coord]??malachiteReportRevisions[coord])
   if(!approved||approved.head!==head) return false
   const treeAt=commit=>git('rev-parse',commit+':'+worldPath(coord)).toString().trim()
   return treeAt(base)===approved.priorTree&&treeAt(merge)===approved.nextTree
