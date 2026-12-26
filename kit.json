@@ -43,7 +43,7 @@
     "path": "/assets/worker-DZx2Vdl2.js",
     "sha256": "977ab8df172a61f807a9b9708d1bdcf38c09610745b788b7a32f98c8eff2baf9"
   },
-  "validatorSha256": "2da422e603c565cc2be0a8bc67dff4398fa48294a8ce97ab371ec5c7354109af",
+  "validatorSha256": "0ab843da98657fdb7cf8566ebadfd3cb98c593e323de0792fe66b3153c5236b0",
   "policySha256": "a688b54033ca1368e5d9ceb741414d6c0b56a8bc3c6de4bdacbaed14c9161659",
   "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4",
   "optionalFiles": [
@@ -87,5 +87,6 @@
     "selector": "engine/variants.js",
     "guide": "STYLE.md#change-the-world-with-a-variant"
   },
-  "packedMeshSha256": "c429d8b2a7c361c5a7d6362bf6e0430db6b9e9d937079360a00c463901c8a666"
+  "packedMeshSha256": "c429d8b2a7c361c5a7d6362bf6e0430db6b9e9d937079360a00c463901c8a666",
+  "textureSetsSha256": "d2fdff2f0e2837e94a3c06b8d959ab524fb351e4d5d064d9cfb2dac031c1ee0e"
 }

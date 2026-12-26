@@ -89,6 +89,8 @@ Export the indexed mesh from your modeling tool as a JSON object keyed by shape 
 node cli.mjs pack-meshes indexed-model.json > packed-fragment.json
 ```
 
+To preserve surface detail between vertices, supply UVs and [pack texture maps](MATERIALS.md#pack-uv-texture-maps) for the corresponding materials. Split vertices where the surface needs different UVs or normals at the same position.
+
 Each value has five keys. Set `encoding` to `gzip-f32-v1`, `vertices` to the vertex count, `triangles` to the triangle count, `channels` to a bit mask, and `data` to a standard base64 string containing the gzip payload. The payload consists of these fields in order.
 
 | Field | Element type | Elements |

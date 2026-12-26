@@ -158,6 +158,11 @@ function reconstruct(recipe,player){
   const parts=new Map(built.map(p=>[p.name,p]))
   for(const [name,material] of recipe.objects){
     assert(parts.has(name)&&Object.hasOwn(recipe.materials,material))
+    if(recipe.textureSets&&(recipe.slots?.[name]??[material]).some(id=>recipe.surfaces?.[id]?.textureSet)){
+      const part=parts.get(name)
+      assert(part.index.length&&part.uv?.length===2*part.position.length/3,
+        'Texture sets require indexed triangles with UVs on '+name)
+    }
   }
   const summary={instances:recipe.objects.length,...placementBudget(recipe,parts),programs:meshes.map(inspect),
     ...(packed.length?{packedMeshes:packed.map(inspect)}:{})}
@@ -174,6 +179,8 @@ async function rebuild(recipe){
   const report={coord:recipe.coord,title:recipe.title,engine:player.engine,declaredEngine:recipe.engine,
     workerSha256:player.sha256,
     forms:forms.map(inspect),...summary,
+    ...(recipe.textureSets?{textureSets:Object.entries(recipe.textureSets).map(([name,{width,height,channels,data}])=>
+      ({name,width,height,channels,gzipSha256:sha(Buffer.from(data,'base64'))}))}:{}),
     ...(recipe.variants?{variants}:{}),
     ...(graph?{scene:graph.meshes.flat().map(inspect)}:{})}
   return {recipe,parts,graph,report}

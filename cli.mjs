@@ -9,8 +9,13 @@ if(command==='pack-meshes'){
   const {packMeshes}=await import('./tools/pack-meshes.mjs')
   const meshes=JSON.parse(await readFile(coord,'utf8'))
   console.log(JSON.stringify({packedMeshes:await packMeshes(meshes)}))
+}else if(command==='pack-textures'){
+  if(!coord||process.argv.length!==4)throw Error('Use pack-textures input.json')
+  const {packTextures}=await import('./tools/pack-textures.mjs')
+  const sets=JSON.parse(await readFile(coord,'utf8'))
+  console.log(JSON.stringify({textureSets:await packTextures(sets)}))
 }else{
-  if(!['preview','validate'].includes(command)) throw Error('Expected preview, validate or pack-meshes')
+  if(!['preview','validate'].includes(command)) throw Error('Expected preview, validate, pack-meshes or pack-textures')
   const recipe=coord ? await local(coord) : await local('1,-1',true)
   console.log('Valid',recipe.coord)
   for(const warning of surfaceAdvice(recipe))console.warn(warning)

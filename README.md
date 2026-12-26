@@ -113,7 +113,7 @@ Review the text by hand. Keep only the creative request and relevant replies. Re
 
 ### Credit creation references
 
-The optional `references` array records up to 32 distinct resources used to create a world. Use `kind: "github"` with a public repository URL pinned to a full commit, and `kind: "website"` with the normalized public HTTPS URL of any other linked reference. URLs must omit credentials, ports, queries and fragments. For an uploaded image, use `kind: "image"`. When known, include its `mimeType`, both dimensions (`width` and `height`), or the `digest` of the submitted image bytes. Keep image bytes and private file details out of `world.json`.
+The optional `references` array records up to 32 distinct resources used to create a world. Use `kind: "github"` with a public repository URL pinned to a full commit, and `kind: "website"` with the normalized public HTTPS URL of any other linked reference. URLs must omit credentials, ports, queries and fragments. For an uploaded image, use `kind: "image"`. When known, include its `mimeType`, both dimensions (`width` and `height`), or the `digest` of the submitted image bytes. Keep reference uploads and private file details out of `world.json`. For authored materials, see [UV texture maps](MATERIALS.md#pack-uv-texture-maps).
 
 Review the exact reference records with the creator before making them public. The Atlas includes approved references in the world's citation. An open proposal can append references used for its changes. Editing, reordering or removing inherited references requires owner approval.
 
@@ -159,6 +159,8 @@ cutout = box(250,300,500) | cut(cyl(75,800,segs=24))
 ### Surface and light controls
 
 [Light the Sun Dial gates at dusk](MATERIALS.md#light-the-gates-at-dusk) with layered stone, clear-coated brass and two aimed lights. The example leaves the geometry and Pipe hashes intact.
+
+For an authored mesh, [pack UV texture maps](MATERIALS.md#pack-uv-texture-maps) to preserve base colour, roughness, metalness and tangent-space normals in the recipe.
 
 ### Choose a visual style
 
