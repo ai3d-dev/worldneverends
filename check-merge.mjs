@@ -109,6 +109,13 @@ const malachiteFidelityRevisions = {
   }
 }
 
+// Full-detail R4 at the same address, bound to this exact replacement.
+const malachiteMaterialRevision = {
+  "head": "ad6c53c9b12bd21057a632fe0856c49b4ef3805f",
+  "priorTree": "e13d5dc0bf29a9fc69e1c8e0c3737aacbde74fd8",
+  "nextTree": "39c632ff2e1bbfd4a09094e3498329a538e58849"
+}
+
 function ownerRevisionApproved(coord,base,head,merge){
   const sutroRevision={
     head:'a487195209f345fcef8967d05172e2baab3cc185',
@@ -129,7 +136,8 @@ function ownerRevisionApproved(coord,base,head,merge){
     priorTree:'ccb48cf26b7706e9f9f8a848f4e7cded3caf7c44',
     nextTree:'8892796771ffab5cab99eef2f90ce6aad4ad6cc2'
   }
-  const approved=coord==='1,0'?globeRevisions.find(item=>item.head===head):
+  const approved=coord==='10003,10000'&&head===malachiteMaterialRevision.head?malachiteMaterialRevision:
+    coord==='1,0'?globeRevisions.find(item=>item.head===head):
     coord==='0,1'&&head===sutroRevision.head?sutroRevision:
     coord==='-1,1'?lincolnRevisions.find(item=>item.head===head):
     coord==='-2,-2'?hamburgRevision:(malachiteFidelityRevisions[coord]?.head===head?malachiteFidelityRevisions[coord]:
