@@ -19,6 +19,9 @@ const manifest=fileURLToPath(new URL('./kit.json',import.meta.url))
 const {engine,playerWorker}=JSON.parse(readFileSync(manifest))
 const runner=fileURLToPath(new URL('./engine/player.mjs',import.meta.url))
 const limitBytes=2*1024*1024
+// Independent form, program and packed buffers can total 64 MiB. Leave
+// space in the checked child transfer for the reviewed graph and framing.
+const replyLimitBytes=72*1024*1024
 
 async function download(){
   assert.match(playerWorker.path,/^\/assets\/worker-[a-zA-Z0-9_-]{8}\.js$/)
@@ -72,7 +75,7 @@ async function verifiedPlayer(){
       const result=execFileSync(process.execPath,[
         permission,'--allow-fs-read='+runner,'--allow-fs-read='+manifest,
         '--experimental-vm-modules','--no-warnings','--max-old-space-size=256',runner
-      ],{env:{},input:serialize({bytes,data}),maxBuffer:64*1024*1024,timeout:12000,killSignal:'SIGKILL'})
+      ],{env:{},input:serialize({bytes,data}),maxBuffer:replyLimitBytes,timeout:12000,killSignal:'SIGKILL'})
       output=deserialize(result)
     }catch(cause){throw unavailable(cause)}
     if(output.error){
@@ -114,28 +117,50 @@ function inspect(part){
     ...(zeroAreaTriangles?{zeroAreaTriangles}:{})}
 }
 
+function checkPackedPart(mesh,descriptor){
+  const {vertices,triangles,channels}=descriptor
+  const {position,normal,uv,color,index,faceMaterials}=mesh
+  assert.equal(mesh.custom,true)
+  assert.equal(mesh.fuel,0)
+  const check=(array,type,length)=>{
+    if(!length){assert.equal(array,undefined);return}
+    assert(array instanceof type,mesh.name+' typed buffer')
+    assert.equal(array.length,length,mesh.name+' buffer length')
+  }
+  check(position,Float32Array,3*vertices)
+  check(normal,Float32Array,3*vertices)
+  check(index,Uint32Array,3*triangles)
+  check(uv,Float32Array,channels&1?2*vertices:0)
+  check(color,Float32Array,channels&2?3*vertices:0)
+  check(faceMaterials,Uint8Array,channels&4?triangles:0)
+}
+
 // Each version gets a fresh mesh budget. Build directly from the exact
 // validated source text. A legacy manifest retains its original identity.
 function reconstruct(recipe,player){
-  const {sources,hashes,programs,seed}=recipe
+  const {sources,hashes,programs,packedMeshes,seed}=recipe
   const source=sources[recipe.entry]
-  const {parts:built,graph}=player.run({source,programs,seed,
+  const {parts:built,graph}=player.run({source,programs,packedMeshes,seed,
     scene:sources['scene.pipe'],sceneHash:hashes['scene.pipe']})
   assert.equal(Boolean(graph),Object.hasOwn(sources,'scene.pipe'),'Scene reconstruction mismatch')
-  const forms=built.filter(p=>!p.custom), meshes=built.filter(p=>p.custom)
+  const forms=built.filter(p=>!p.custom), meshes=built.filter(p=>p.custom&&!p.packed)
+  const packed=built.filter(p=>p.packed)
   checkForms(forms)
   assert.deepEqual(forms.map(p=>p.name),validatePipe(source))
   assert.deepEqual(meshes.map(p=>p.name),Object.keys(programs??{}))
+  assert.deepEqual(packed.map(p=>p.name),Object.keys(packedMeshes??{}),'Packed mesh reconstruction mismatch')
   const charge=programBudget()
-  for(const mesh of meshes){
-    charge(mesh)
+  for(const mesh of meshes)charge(mesh)
+  for(const mesh of packed)checkPackedPart(mesh,packedMeshes[mesh.name])
+  for(const mesh of [...meshes,...packed]){
     if(mesh.faceMaterials)assert(mesh.faceMaterials.every(i=>i<(recipe.slots?.[mesh.name]?.length??1)))
   }
   const parts=new Map(built.map(p=>[p.name,p]))
   for(const [name,material] of recipe.objects){
     assert(parts.has(name)&&Object.hasOwn(recipe.materials,material))
   }
-  const summary={instances:recipe.objects.length,...placementBudget(recipe,parts),programs:meshes.map(inspect)}
+  const summary={instances:recipe.objects.length,...placementBudget(recipe,parts),programs:meshes.map(inspect),
+    ...(packed.length?{packedMeshes:packed.map(inspect)}:{})}
   return {parts,forms,graph,summary}
 }
 

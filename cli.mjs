@@ -4,11 +4,20 @@ import {local} from './recipe.mjs'
 import {surfaceAdvice} from './surface-advice.mjs'
 
 const [, ,command,coord]=process.argv
-if(!['preview','validate'].includes(command)) throw Error('Expected preview or validate')
-const recipe=coord ? await local(coord) : await local('1,-1',true)
-console.log('Valid',recipe.coord)
-for(const warning of surfaceAdvice(recipe))console.warn(warning)
-if(command==='preview'){
+if(command==='pack-meshes'){
+  if(!coord||process.argv.length!==4)throw Error('Use pack-meshes input.json')
+  const {packMeshes}=await import('./tools/pack-meshes.mjs')
+  const meshes=JSON.parse(await readFile(coord,'utf8'))
+  console.log(JSON.stringify({packedMeshes:await packMeshes(meshes)}))
+}else{
+  if(!['preview','validate'].includes(command)) throw Error('Expected preview, validate or pack-meshes')
+  const recipe=coord ? await local(coord) : await local('1,-1',true)
+  console.log('Valid',recipe.coord)
+  for(const warning of surfaceAdvice(recipe))console.warn(warning)
+  if(command==='preview')await preview(recipe)
+}
+
+async function preview(recipe){
   const html=await readFile(new URL('./preview.html',import.meta.url))
   const script=await readFile(new URL('./preview.js',import.meta.url))
   const server=createServer((req,res)=>{

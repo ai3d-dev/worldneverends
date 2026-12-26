@@ -40,10 +40,10 @@
   },
   "engine": "wne-forms-v1",
   "playerWorker": {
-    "path": "/assets/worker-DY20AhE2.js",
-    "sha256": "689c1ade2de6dee92efd1659fa794ab135fcb8f8dad10e6ab61cfaa1a29216d7"
+    "path": "/assets/worker-DZx2Vdl2.js",
+    "sha256": "977ab8df172a61f807a9b9708d1bdcf38c09610745b788b7a32f98c8eff2baf9"
   },
-  "validatorSha256": "3e256a29a62f2b7ea7c4c5bb2191ca7a910cf81c1cc1f2520735ecd541ef5709",
+  "validatorSha256": "2da422e603c565cc2be0a8bc67dff4398fa48294a8ce97ab371ec5c7354109af",
   "policySha256": "a688b54033ca1368e5d9ceb741414d6c0b56a8bc3c6de4bdacbaed14c9161659",
   "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4",
   "optionalFiles": [
@@ -86,5 +86,6 @@
     "maxNames": 3,
     "selector": "engine/variants.js",
     "guide": "STYLE.md#change-the-world-with-a-variant"
-  }
+  },
+  "packedMeshSha256": "c429d8b2a7c361c5a7d6362bf6e0430db6b9e9d937079360a00c463901c8a666"
 }

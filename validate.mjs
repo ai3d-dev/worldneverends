@@ -1,5 +1,6 @@
 import { validatePipe } from './engine/policy.js'
 import { checkMesh } from './engine/mesh.js'
+import { packedMeshEntries, packedMeshLimits } from './engine/packed-meshes.js'
 import { presets, palettes } from './engine/styles.js'
 import { variation } from './engine/variants.js'
 import { checkInputReferenceDetails } from './src/reference-provenance.js'
@@ -171,6 +172,11 @@ const references = {
   ...list(choice(record({kind:{enum:['github','website']},url:referenceUrl}),referenceImage),32,1),
   uniqueItems:true
 }
+const packedMesh=record({
+  encoding:exact('gzip-f32-v1'),vertices:boundedInt(3,packedMeshLimits.vertices),
+  triangles:boundedInt(1,packedMeshLimits.triangles),channels:boundedInt(0,7),
+  data:{...pattern('^[A-Za-z0-9+/]+={0,2}(?![\\s\\S])'),minLength:4,maxLength:packedMeshLimits.encodedBytes}
+})
 const fields = {
   version:exact(1), coord, title:text(120), description:text(2000), credit:text(300), citation, creation, references,
   rights:text(500), editPolicy:{enum:['owner','open']},
@@ -179,8 +185,9 @@ const fields = {
   sources:files({type:'string',maxLength:32768},{type:'string',maxLength:65536}),
   hashes:files(sha256,sha256),entry:exact('forms.pipe'),
   materials:dict(choice(color,tuple(color,num(0,100)),tuple(color,num(0,100),num(0,1))),150),
-  slots:{...dict(list(id,16,1),16),propertyNames:meshName,minProperties:0},
+  slots:{...dict(list(id,16,1),16+packedMeshLimits.parts),propertyNames:meshName,minProperties:0},
   programs:{...dict({type:'string',maxLength:131072},16),propertyNames:meshName,minProperties:0},
+  packedMeshes:{...dict(packedMesh,packedMeshLimits.parts),propertyNames:meshName,minProperties:0},
   surfaces:{...dict(surface,150),minProperties:0},environment,lighting,fixtures,physics,style,
   objects:list(choice(tuple(...shape),tuple(...shape,n,n,n)),24000,1),
   lights:list(tuple(n,n,n,color,num(0,1e5),num(0)),30),
@@ -197,7 +204,7 @@ for(const key of ['programs','slots','materials','surfaces','floors','walls','st
 }
 fields.variants = {...dict(variant,3),minProperties:0}
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','programs','slots','surfaces','environment','lighting','fixtures','physics','style','variants'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','programs','packedMeshes','slots','surfaces','environment','lighting','fixtures','physics','style','variants'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -386,8 +393,13 @@ async function validateVersion(recipe,reviewed){
   for(const [,code] of programs) {
     if(checkMesh(code).inputs.some(name=>!inputs.has(name))) throw Error('Unknown Pipe input')
   }
+  for(const [name] of packedMeshEntries(recipe.packedMeshes)){
+    if(names.has(name)) throw Error('Packed mesh shadows an existing shape')
+    names.add(name)
+  }
   for(const [name,slots] of Object.entries(recipe.slots??{})){
-    if(!Object.hasOwn(recipe.programs??{},name)) throw Error('Material slots require a mesh program')
+    if(!Object.hasOwn(recipe.programs??{},name)&&!Object.hasOwn(recipe.packedMeshes??{},name))
+      throw Error('Material slots require a mesh program or a packed mesh')
     if(slots.some(id=>!Object.hasOwn(recipe.materials,id))) throw Error('Unknown material in slots')
   }
   let glass=0

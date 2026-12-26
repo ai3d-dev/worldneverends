@@ -168,6 +168,8 @@ cutout = box(250,300,500) | cut(cyl(75,800,segs=24))
 
 Start with the [woven arc example](MESH.md#a-woven-arc), or generate an eight-lobed rosette.
 
+For models that already have indexed geometry, [pack the authored mesh](MESH.md#pack-an-authored-mesh) to carry dense topology, vertex attributes and face slots in the recipe.
+
 <details>
 <summary>Show the rosette program and mesh limits</summary>
 
