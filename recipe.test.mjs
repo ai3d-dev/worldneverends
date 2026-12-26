@@ -9,6 +9,7 @@ import {schema,coordinate,validate,validateCreation,hash} from './validate.mjs'
 import {local,unpack} from './recipe.mjs'
 import {presets,palettes} from './engine/styles.js'
 import {variation} from './engine/variants.js'
+import {decodePackedMesh} from './engine/packed-meshes.js'
 import {digest} from './publish.mjs'
 import {reinflate} from './reinflate.mjs'
 
@@ -74,6 +75,20 @@ test('packed mesh names, dimensions and aggregate budgets are validated before r
   await assert.rejects(validate({...base,packedMeshes:{statue:{...stone,vertices:300000},
     other:{...stone,vertices:100001}}}),/Packed mesh budget/)
   await assert.rejects(validate({...base,variants:{other:{label:'Other',packedMeshes:base.packedMeshes}}}),/unknown field/)
+})
+test('the authoring command round-trips indexed mesh buffers through the player codec',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pack-mesh-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const input=join(dir,'indexed-model.json')
+  const statue={position:[-.3125,0,0,1,0,0,0,1,0],normal:[0,0,1,0,0,1,0,0,1],
+    uv:[0,0,1,0,0,1],color:[.13,.25,.75,1,0,0,0,1,0],index:[0,1,2],faceMaterials:[3]}
+  writeFileSync(input,JSON.stringify({statue}))
+  const {packedMeshes}=JSON.parse(execFileSync(process.execPath,['cli.mjs','pack-meshes',input]))
+  assert.deepEqual(Object.keys(packedMeshes),['statue'])
+  const output=await decodePackedMesh('statue',packedMeshes.statue)
+  for(const key of ['position','normal','uv','color'])assert.deepEqual(output[key],Float32Array.from(statue[key]))
+  assert.deepEqual(output.index,Uint32Array.from(statue.index))
+  assert.deepEqual(output.faceMaterials,Uint8Array.from(statue.faceMaterials))
 })
 test('reading examples does not change the working directory',async()=>{
   const cwd=process.cwd()

@@ -83,6 +83,12 @@ The [reconstruction checks](engine/budgets.js) run for the base world and every 
 
 Use `packedMeshes` in `world.json` to preserve dense indexed geometry from an external model. Each key names a shape that `objects` can place in metres, just like a Pipe form or a mesh program. The existing `slots` map assigns up to sixteen material names to its optional face material indices. Packed meshes participate in the same placement budget and share geometry buffers across placements. They remain fixed across variants and can be used as rigid geometry or character attachments.
 
+Export the indexed mesh from your modeling tool as a JSON object keyed by shape name. For each shape, supply flat arrays named `position`, `normal` and `index`. Include `uv`, `color` or `faceMaterials` arrays when available. This command writes a fragment to merge into `world.json`.
+
+```sh
+node cli.mjs pack-meshes indexed-model.json > packed-fragment.json
+```
+
 Each value has five keys. Set `encoding` to `gzip-f32-v1`, `vertices` to the vertex count, `triangles` to the triangle count, `channels` to a bit mask, and `data` to a standard base64 string containing the gzip payload. The payload consists of these fields in order.
 
 | Field | Element type | Elements |
