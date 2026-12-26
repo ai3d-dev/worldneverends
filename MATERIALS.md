@@ -69,6 +69,8 @@ Each key in `surfaces` names an existing entry in `materials`. Supply all five b
 | `metalness` | 0–1 | Try 0 for stone or paint and 1 for bare metal. |
 | `bump` | 0–1 | Strength of the base texture’s apparent relief. |
 
+A `plain` base has no bump map. Set its `bump` to zero or choose a mapped finish such as `stone` if the surface needs relief. The layer’s `relief` works independently. The local validator flags unused plain base bump settings without rejecting the recipe.
+
 Set `uv` to `true` to use texture coordinates supplied by the mesh, or `false` to project the pattern in metres. The `water` surface has its own reflection treatment and accepts neither `physical` nor `layer`.
 
 ## Mix two finishes

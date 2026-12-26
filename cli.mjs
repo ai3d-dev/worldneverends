@@ -1,11 +1,13 @@
 import {readFile} from 'node:fs/promises'
 import {createServer} from 'node:http'
 import {local} from './recipe.mjs'
+import {surfaceAdvice} from './surface-advice.mjs'
 
 const [, ,command,coord]=process.argv
 if(!['preview','validate'].includes(command)) throw Error('Expected preview or validate')
 const recipe=coord ? await local(coord) : await local('1,-1',true)
 console.log('Valid',recipe.coord)
+for(const warning of surfaceAdvice(recipe))console.warn(warning)
 if(command==='preview'){
   const html=await readFile(new URL('./preview.html',import.meta.url))
   const script=await readFile(new URL('./preview.js',import.meta.url))
