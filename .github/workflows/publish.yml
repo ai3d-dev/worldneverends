@@ -10,13 +10,11 @@ on:
         required: true
         type: string
       operation:
-        description: Recover the release, sync its live Astra listing, or verify without writes
+        description: Recover the release after a partial delivery
         type: choice
         default: recover
         options:
           - recover
-          - sync
-          - verify
 concurrency:
   group: atlas-approved-publication
   queue: max
@@ -51,7 +49,6 @@ jobs:
     needs: rebuild
     runs-on: ubuntu-24.04
     timeout-minutes: 12
-    environment: astra-games
     permissions:
       contents: write
       pull-requests: read
@@ -94,13 +91,3 @@ jobs:
           node publish.mjs verify-player
           git --no-replace-objects -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
             push "https://github.com/$GITHUB_REPOSITORY.git" "$COMMIT:refs/heads/delivery"
-      - name: Submit or update the authorized Astra Games listing
-        if: github.repository == 'ai3d-dev/worldneverends' && vars.WNE_ASTRA_GAMES == '1'
-        timeout-minutes: 9
-        env:
-          ATLAS_DELIVERY_COMMIT: ${{ steps.prepare.outputs.commit }}
-          GITHUB_TOKEN: ${{ github.token }}
-          ASTRA_GAMES_TOKEN: ${{ secrets.ASTRA_GAMES_TOKEN }}
-          WNE_ATLAS_INTAKE_BOT_ID: ${{ vars.WNE_ATLAS_INTAKE_BOT_ID }}
-          WNE_ASTRA_GAMES_OWNER_ID: ${{ vars.WNE_ASTRA_GAMES_OWNER_ID }}
-        run: node tools/astra-games-release.mjs "$REV" "$OPERATION"
