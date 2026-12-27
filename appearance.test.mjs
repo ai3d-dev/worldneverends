@@ -155,3 +155,33 @@ test('the day and night example keeps both behaviors in one reviewed recipe',asy
   ])await assert.rejects(validate({...recipe,behaviors}),/behaviors/)
   await assert.rejects(validate({...recipe,variants:{night:{label:'Night',behaviors:[]}}}),/variants/)
 })
+
+test('interactions bind reviewed placements and remain bounded through kit transport',async()=>{
+  const use={trigger:'use',object:1,label:'Open gate',minScore:1,actions:[
+    {type:'move',by:[0,3,0],object:3},{type:'rotate',degrees:90},
+    {type:'toggle',object:4},{type:'show'},{type:'hide'},{type:'reset'}
+  ]}
+  const enter={trigger:'enter',object:1,radius:2,once:true,actions:[{type:'score',points:1}]}
+  const leave={trigger:'leave',object:1,radius:2,actions:[{type:'message',text:'Come back soon.'}]}
+  const section=readFileSync('MATERIALS.md','utf8').split('## Add object interactions')[1]
+  const fields=JSON.parse(section.split('```json\n')[1].split('\n```')[0])
+  const {sources,...manifest}={...base,...fields}
+  const world=await unpack('1,-1',Buffer.from(JSON.stringify(manifest)),source)
+  assert.deepEqual(world,{...manifest,sources})
+  assert.notEqual(digest(world),digest(base))
+  assert.equal(world.objects[world.interactions[1].actions[0].object][1],'gold')
+  const check=interactions=>validate({...base,interactions})
+  await check([use,enter,leave])
+  await check([])
+  for(const interactions of [
+    [use,use],Array(65).fill(use),[{...use,trigger:'click'}],[{...use,object:base.objects.length}],
+    [{...use,script:'custom'}],[{...use,minScore:-1}],[{...enter,radius:0}],
+    [{...leave,radius:51}],[{...use,trigger:'leave'}],[{...use,actions:[]}],
+    [{...use,actions:Array(9).fill({type:'toggle'})}]
+  ])await assert.rejects(check(interactions),/interactions/)
+  for(const action of [
+    {type:'script'},{type:'hide',object:base.objects.length},{type:'move',by:[0,101,0]},
+    {type:'rotate',degrees:361},{type:'score',points:1001},{type:'score',points:1,object:2},
+    {type:'message',text:'x'.repeat(161)},{type:'show',url:'https://example.com'}
+  ])await assert.rejects(check([{...use,actions:[action]}]),/interactions/)
+})
