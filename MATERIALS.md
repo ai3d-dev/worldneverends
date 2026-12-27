@@ -204,3 +204,48 @@ Use either behavior on its own or one of each. Keep `behaviors` at the top level
 
 - `variantToggle` switches between two different variant IDs. The first can be `null` for the base world. From a third state the first press selects the first entry. The optional `button` is plain text up to 24 characters and defaults to **Switch variant**. The only supported `key` is **N**, also the default.
 - `fireworks` runs only in the named `when` variant. Set `origin` to the centre of the bursts in Y-up metres, with each coordinate between −10000 and 10000. Leave about 30 metres below for launches. Set `interval` to the average seconds per shell from 1 to 30. Use an integer `seed` from 0 to 4294967295 to repeat the pattern. Check the sightline and clearance in the full player.
+
+## Add object interactions
+
+Turn [Sun Dial](examples/worlds/1/-1/world.json) into a puzzle by adding this top-level field to its manifest. In the full player, click or tap the left post of the middle arch, then the right post. The first post hides its beam. The second restores it. Walk under the far arch to finish. Choose **Return to start** to play again.
+
+```json
+{
+  "interactions": [
+    {
+      "object": 15, "trigger": "enter", "radius": 3, "once": true,
+      "actions": [{"type":"message","text":"One post on the left hides a beam. Find it."}]
+    },
+    {
+      "object": 7, "trigger": "use", "label": "Hide the beam", "once": true,
+      "actions": [
+        {"type":"hide","object":9},
+        {"type":"score","points":1},
+        {"type":"message","text":"Touch the opposite post to restore the beam."}
+      ]
+    },
+    {
+      "object": 8, "trigger": "use", "label": "Restore the beam", "once": true, "minScore": 1,
+      "actions": [
+        {"type":"show","object":9},
+        {"type":"score","points":1},
+        {"type":"message","text":"Walk under the last arch."}
+      ]
+    },
+    {
+      "object": 3, "trigger": "enter", "radius": 2.7, "once": true, "minScore": 2,
+      "actions": [{"type":"message","text":"You restored all five arches!"}]
+    }
+  ]
+}
+```
+
+Each `object` is a zero-based index in `objects`. In this example, posts 7 and 8 control beam 9, even though the other arches use the same shapes. When you reorder placements, update the indices in both the rules and their actions. All variants share the same rules.
+
+- Add up to 64 rules, each with a unique pair of `object` and `trigger` and 1–8 actions in order. An empty list clears the rules.
+- Use `use` for a click, tap or **Enter** while aiming. Add a `radius` to limit reach. Use `enter` and `leave` with a required `radius` for crossing a boundary. Distances run from 0.25 to 50 metres, measured from the visitor’s eye to the object’s centre. Starting inside counts as entering.
+- Optionally give the rule a plain-text `label` of 1–32 characters. Set `once` to `true` for a single successful activation, or require a `minScore` from 0 to 999999.
+
+Placement actions affect the triggering object unless you specify another `object` in the action. Use `hide`, `show` or `toggle` for visibility and `reset` to restore the authored pose and visibility. Use `{"type":"move","by":[0,2,0]}` to raise a placement two metres or `{"type":"rotate","degrees":90}` to turn it about Y. Both set offsets from the original pose. Each axis can move up to 100 metres in either direction and the turn can range from −360° to 360°. Floors and walls stay fixed.
+
+A `message` displays 1–160 characters of plain text. A `score` action adds an integer from −1000 to 1000 to the visit’s score, which starts at zero and stays between 0 and 999999. These actions take no object target. Only built-in actions are available. Scripts, external resources and callbacks are forbidden. Test in the full player after [saving a private draft](README.md#save-a-local-original-as-a-private-draft). The local wireframe preview omits gameplay.

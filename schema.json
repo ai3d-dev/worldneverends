@@ -2032,6 +2032,199 @@
       "maxItems": 2,
       "minItems": 0
     },
+    "interactions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23999
+          },
+          "trigger": {
+            "enum": [
+              "use",
+              "enter",
+              "leave"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]+$"
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 50
+          },
+          "once": {
+            "type": "boolean"
+          },
+          "minScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999999
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "move"
+                    },
+                    "by": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": -100,
+                          "maximum": 100
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -100,
+                          "maximum": 100
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -100,
+                          "maximum": 100
+                        }
+                      ],
+                      "minItems": 3,
+                      "maxItems": 3
+                    },
+                    "object": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 23999
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "by"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "rotate"
+                    },
+                    "degrees": {
+                      "type": "number",
+                      "minimum": -360,
+                      "maximum": 360
+                    },
+                    "object": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 23999
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "degrees"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "show",
+                        "hide",
+                        "toggle",
+                        "reset"
+                      ]
+                    },
+                    "object": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 23999
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "type"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "score"
+                    },
+                    "points": {
+                      "type": "integer",
+                      "minimum": -1000,
+                      "maximum": 1000
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "points"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "message"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160,
+                      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]+$"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "text"
+                  ]
+                }
+              ]
+            },
+            "maxItems": 8,
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "object",
+          "trigger",
+          "actions"
+        ],
+        "if": {
+          "properties": {
+            "trigger": {
+              "enum": [
+                "enter",
+                "leave"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "radius"
+          ]
+        }
+      },
+      "maxItems": 64,
+      "minItems": 0
+    },
     "navigation": {
       "enum": [
         "walk",

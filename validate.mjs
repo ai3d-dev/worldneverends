@@ -104,6 +104,25 @@ const behaviors=list(choice(
     interval:num(1,30),seed:boundedInt(0,4294967295)
   })
 ),2)
+// The target of a placement action defaults to the object receiving the event.
+// Keep non-placement actions closed to object IDs, and all actions closed to code.
+const placement=boundedInt(0,23999)
+const offset=num(-100,100)
+const actions=list(choice(
+  {...record({type:exact('move'),by:tuple(offset,offset,offset),object:placement}),required:['type','by']},
+  {...record({type:exact('rotate'),degrees:num(-360,360),object:placement}),required:['type','degrees']},
+  {...record({type:{enum:['show','hide','toggle','reset']},object:placement}),required:['type']},
+  record({type:exact('score'),points:boundedInt(-1000,1000)}),
+  record({type:exact('message'),text:text(160)})
+),8,1)
+const interactions=list({
+  ...record({
+    object:placement,trigger:{enum:['use','enter','leave']},label:text(32),radius:num(.25,50),
+    once:{type:'boolean'},minScore:boundedInt(0,999999),actions
+  }),
+  required:['object','trigger','actions'],
+  if:{properties:{trigger:{enum:['enter','leave']}}},then:{required:['radius']}
+},64)
 const joints = [
   'Hips','Spine','Spine1','Spine2','Neck','Head',
   ...['Left','Right'].flatMap(side=>
@@ -203,7 +222,7 @@ const fields = {
   objects:list(choice(tuple(...shape),tuple(...shape,n,n,n)),24000,1),
   lights:list(tuple(n,n,n,color,num(0,1e5),num(0)),30),
   animation:list(tuple({...integer,minimum:0},{enum:['spin','bob']},n,n),24000),
-  characters,behaviors,
+  characters,behaviors,interactions,
   navigation:{enum:['walk','fly']},spawn:pose,
   floors:list(choice(tuple(n,n,positive,positive,n),tuple(n,n,positive,positive,n,n)),24000),
   walls:list(choice(tuple(n,n,positive,positive,n,n),tuple(n,n,positive,positive,n,n,n)),24000),
@@ -215,7 +234,7 @@ for(const key of ['programs','slots','materials','surfaces','floors','walls','st
 }
 fields.variants = {...dict(variant,3),minProperties:0}
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','programs','packedMeshes','textureSets','slots','surfaces','environment','lighting','fixtures','physics','style','variants'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','interactions','programs','packedMeshes','textureSets','slots','surfaces','environment','lighting','fixtures','physics','style','variants'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -360,6 +379,23 @@ function validateCharacters({characters,objects,animation,programs={},slots,surf
     }
   }
 }
+// All variants share the same placement indices.
+function checkInteractionReferences({objects,interactions=[]}){
+  const seen=new Set()
+  for(const [i,{object,trigger,radius,actions}] of interactions.entries()){
+    const path='recipe.interactions['+i+']'
+    if(!Array.isArray(objects)||object>=objects.length)throw Error('Unknown object in '+path)
+    if(trigger!=='use'&&radius===undefined)throw Error('Missing radius in '+path)
+    const key=object+':'+trigger
+    if(seen.has(key))throw Error('Duplicate object and trigger in '+path)
+    seen.add(key)
+    for(const [j,action] of actions.entries()){
+      if(action.object!==undefined&&action.object>=objects.length)
+        throw Error('Unknown object in '+path+'.actions['+j+']')
+    }
+  }
+}
+
 function validateBehaviors({behaviors=[],variants={}}){
   const types=new Set()
   for(const [i,action] of behaviors.entries()){
@@ -440,6 +476,7 @@ export async function validate(recipe,{reviewed=new Set()}={}){
   await validateVersion(recipe,reviewed)
   // Check cross-references once, before variation removes the catalogue.
   validateBehaviors(recipe)
+  checkInteractionReferences(recipe)
   for(const id of Object.keys(recipe.variants??{})){
     await validateVersion(variation(recipe,id),reviewed)
   }
