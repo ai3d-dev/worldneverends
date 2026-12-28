@@ -1,14 +1,35 @@
 # World Never Ends
 
-**A walkable atlas of 3D worlds rebuilt from text recipes.**
+**Spiffy is a recipe format for interactive 3D worlds.** GitHub stores each published recipe and its version history. When you open a world, [WNE Engine](https://github.com/yosun/wne-engine) builds the geometry in a browser worker so you can walk through it.
 
-[Explore the Atlas](https://worldneverends.com/) · [Use an AI agent](#use-an-ai-agent) · [Run the local preview](#try-a-layout) · [Browse the guides](#guides-and-examples)
+![GitHub stores the Spiffy recipe. The browser builds the scene on demand. The Cathedral of Living Trees recipe is 99.3% smaller than its optimized static GLB.](docs/images/spiffy-flow.webp)
 
-[![Lanterns light the bridge to the Sunken Globe’s gilded stage above a flooded courtyard.](docs/images/sunken-globe-bridge.webp)](https://worldneverends.com/go/1,0?view=bridge)
+The Cathedral of Living Trees describes **674,858 triangles in 3,744 bytes**, **99.3% smaller** than its 570,916-byte optimized static GLB. Both files use Brotli compression. The median reduction was **90.2%** across the 80 worlds in the December 26, 2026 Atlas snapshot. [Benchmark results and method](https://worldneverends.com/technology#benchmarks)
+
+[Read the Cathedral recipe](https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2) · [Walk through that revision](https://worldneverends.com/go/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) · [Run the local preview](#try-a-layout) · [Browse the guides](#guides-and-examples)
+
+## How a recipe builds a world
+
+A recipe has a manifest, `world.json`, and a shape library, `forms.pipe`. The manifest places shapes and describes materials, lights and navigation. For procedural shapes it can also include mesh programs. New recipes use the engine identifier `wne-forms-v1`. Archived revisions retain the identifiers recorded with those files.
+
+The Cathedral’s `bowers` program places rings of vertices along branching curves and joins the rings to make wood surfaces. WNE Engine builds the 54,720-triangle bower once. Six placements reuse it down the aisle. Here are two of those placements from the published recipe.
+
+```json
+[
+  ["bowers", "oak", 0, 0, 15, 1, 1, 1],
+  ["bowers", "oak", 0, 0, 9, 1, 1, 1]
+]
+```
+
+Read each row as shape, material, XYZ position in metres and XYZ scale. The two placements put the same oak bower six metres apart. The complete recipe uses five mesh programs and 17 placements.
+
+[Open the exact manifest](https://github.com/ai3d-dev/worldneverends/blob/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2/world.json) · [Rebuild a published revision](#recover-a-published-revision) · [Try the WNE Engine examples](https://github.com/yosun/wne-engine#build-and-edit)
 
 ## Explore the worlds
 
-Start with any of these worlds, or [see them all on the Atlas](https://worldneverends.com/).
+[![Lanterns light the bridge to the Sunken Globe’s gilded stage above a flooded courtyard.](docs/images/sunken-globe-bridge.webp)](https://worldneverends.com/go/1,0?view=bridge)
+
+Start with any of these worlds, or [see them all on the Atlas](https://worldneverends.com/atlas).
 
 - [**The Sunken Globe**](https://worldneverends.com/go/1,0) · Cross a flooded courtyard into a circular playhouse. [Restored version](https://worldneverends.com/go/1,0?variant=restored) · [Globe recipe](worlds/1/0)
 - [**The Tide Theatre**](https://worldneverends.com/go/0,0) · Follow the lanterns to a stage trapdoor and a drowned hall. [Tide Theatre recipe](worlds/0/0)
@@ -19,7 +40,9 @@ Start with any of these worlds, or [see them all on the Atlas](https://worldneve
 
 Open [Connect AI](https://worldneverends.com/?studio=connect) for client setup. For a generic MCP client, add `https://worldneverends.com/mcp` using Streamable HTTP. Public discovery works without an account. Ask “Show me the restored Sunken Globe,” or call `open_world` with `{"coord":"1,0","variant":"restored"}`. Open the returned link to play in a browser.
 
-To save private drafts, open your studio in Connect AI. For GitHub sign-in, choose or create a personal private repository initialized with a README and grant the World Never Ends GitHub App access only to that repository. Authorize the MCP client for draft read and write access in the same signed-in browser. Keep credentials out of chat. Start with `creator_guide` for the current recipe rules and examples. After a save, choose **Open in player** on the preview card or open the draft from **My drafts** in the signed-in browser.
+To make a world from the website, open [Create a world](https://worldneverends.com/?studio=reference) and follow the [Creator Guide](https://worldneverends.com/guide#connect) to prepare a prompt, send it to your AI and open the result from **My drafts**. Anyone you share the copied prompt or its link with can see the idea and attached images.
+
+For direct draft work from an MCP client, open your studio in [Connect AI](https://worldneverends.com/?studio=connect) and authorize draft read and write access. If you sign in with GitHub, select a personal private repository initialized with a README and grant the World Never Ends GitHub App access to that repository only. Ask the agent to call `creator_guide` for the current recipe rules. Open saved drafts from **My drafts**.
 
 ## Build locally
 
@@ -139,6 +162,7 @@ See how a reusable stylesheet changes the same stage. Click either view to try i
 - [Mesh language](MESH.md) explains how to generate geometry with code.
 - [Atlas miniatures](THUMBNAIL.md) covers framing and capture with the [shared thumbnail recipe](atlas-thumb.json).
 - [Kit manifest](kit.json), [transport schema](schema.json) and [Pipe vocabulary](engine/library.js) define the format and supported inputs.
+- [Developer documentation](https://dev.worldneverends.com/) covers the public API and embedded player. [WNE Engine](https://github.com/yosun/wne-engine) covers geometry building and incremental edits.
 
 ### Pipe examples
 
@@ -223,9 +247,9 @@ Keep forms.pipe as the entry. Store the exact UTF-8 bytes in scene.pipe and its 
 
 ## Inherit and submit a world
 
-Check [`capabilities.atlasSubmissions`](https://worldneverends.com/api/session) for current intake. When it’s open, sign in through [Connect AI](https://worldneverends.com/?studio=connect) with GitHub and open your latest private preview. Choose **Review & publish** on its card when available, or open the draft in the player and choose **Draft → Submit to Atlas** or **Publish to Atlas**, depending on eligibility. The creator reviews the address, credits, rights and exact files before confirming in the browser. Confirmation makes the submitted files public on GitHub. The world appears in the Atlas after verified delivery.
+Check [`capabilities.atlasSubmissions`](https://worldneverends.com/api/session) for current intake and `capabilities.publication` in your signed-in session for submission eligibility. When it’s open, sign in through [Connect AI](https://worldneverends.com/?studio=connect) with GitHub and open your latest private preview. Choose **Review & publish** on its card when available, or open the draft in the player and choose **Draft → Submit to Atlas** or **Publish to Atlas**, depending on eligibility. The creator reviews the address, credits, rights and exact files before confirming in the browser. Confirmation makes the submitted files public on GitHub. The world appears in the Atlas after verified delivery.
 
-Direct submissions from the kit are closed. For a local original, [save a private draft first](#save-a-local-original-as-a-private-draft). Maintainers use the [review procedure](REVIEW.md) for approved content pull requests.
+[The kit manifest](kit.json) records direct kit submissions as closed. For a local original, [save a private draft first](#save-a-local-original-as-a-private-draft) and submit it in the signed-in browser when intake is open. Maintainers use the [review procedure](REVIEW.md) for approved content pull requests.
 
 <details>
 <summary>Fork a published recipe or propose a change</summary>
@@ -247,6 +271,8 @@ REV=$(git show origin/delivery:published/index.json | node -p 'JSON.parse(requir
 git cat-file -e "$REV^{commit}"
 node reinflate.mjs "$REV" 0,0
 ```
+
+To rebuild the exact Cathedral from the benchmark, run `node reinflate.mjs 48a96afe747df7c1a00c5b30314b37591a6c5d6e -2,2` from the same clone. The report shows `instances: 17` and `instanceTriangles: 674858`.
 
 For an older release, take its full `rev` from that site’s `records` in the index. Keep the original manifest, engine label and source bytes intact. The recovery command checks source hashes, rebuilds the geometry for every variant and prints a report. The report distinguishes the original `declaredEngine` from the current `engine`. The legacy label `sculta@0.4.7` also runs through WNE Forms v1. Geometry buffers can differ in vertex order, triangle diagonals or UV layout from older builds. Check any program that relies on a particular vertex index in the full player.
 

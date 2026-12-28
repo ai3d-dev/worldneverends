@@ -24,6 +24,11 @@
     "requiresCreatorApproval": true
   },
   "guide": "README.md",
+  "format": {
+    "name": "Spiffy",
+    "guide": "README.md#how-a-recipe-builds-a-world",
+    "benchmarks": "https://worldneverends.com/technology#benchmarks"
+  },
   "schema": "schema.json",
   "example": "examples/worlds/1/-1/",
   "pattern": "worlds/{x}/{y}/",
