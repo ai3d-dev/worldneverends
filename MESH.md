@@ -1,6 +1,6 @@
 # Writing mesh programs
 
-Mesh language v1 creates **one indexed mesh per source string**. Set `recipe.programs.ribbon` to a source string, then instantiate it with `["ribbon","silk",0,2,0,1,1,1]` in `objects`. Create the material in the recipe. Use separate instances of the same mesh for repeated parts. The app stores the program in the recipe digest and rebuilds the mesh on the visitor’s computer. The interpreter does not evaluate JavaScript.
+The [Spiffy recipe format](README.md#how-a-recipe-builds-a-world) can store mesh programs that WNE Engine runs during reconstruction. Each source string creates **one indexed mesh**. Set `recipe.programs.ribbon` to a source string, then instantiate it with `["ribbon","silk",0,2,0,1,1,1]` in `objects`. Create the material in the recipe. Use separate instances of the same mesh for repeated parts. The app stores the program in the recipe digest and rebuilds the mesh on the visitor’s computer. The interpreter does not evaluate JavaScript.
 
 ## A woven arc
 
