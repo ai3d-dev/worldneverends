@@ -20,6 +20,8 @@ For [creation references](README.md#credit-creation-references), verify creator 
 
 If a recipe includes `style`, compare the saved fields and two named views with the [style review checklist](STYLE.md#review-the-result). A change confined to appearance changes the recipe digest even when the mesh and Pipe hashes stay identical. Review the new digest and its miniature together.
 
+For [Gaussian characters](CHARACTERS.md#pack-gaussian-splats-for-a-character), review the encoding, count, bound skins and compressed digest in the reconstruction report. Verify rights to distribute the capture, including permission from the subject when applicable. Inspect the character in motion and inspect the fallback mesh from matching views. A WebP miniature shows only the mesh.
+
 For [texture sets](MATERIALS.md#pack-uv-texture-maps), review each set listed in the reconstruction report, including unbound sets and those used only in variants. Check that the creator may distribute the pixels. Inspect the material on the UV mesh under changing light in the full player. The geometry hash alone does not cover the finish.
 
 For [variants](STYLE.md#change-the-world-with-a-variant), check that the verification report lists every ID. Review the default and each alternative, including the walking route, collision boundaries and views. The approved digest covers the complete manifest with all alternatives.

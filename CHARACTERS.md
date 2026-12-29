@@ -46,6 +46,122 @@ attr(weights,0.5,0.5,0,0);
 
 This fragment shows two vertices of a sleeve. Keep the program’s triangle or quad connections. If either attribute is present, both attributes and the joint list are required. Omit both attributes for automatic binding.
 
+## Pack Gaussian splats for a character
+
+Start with a working [skinned mesh](#rig-an-existing-mesh). The full player can display a Gaussian capture in place of the mesh as the character moves. Keep the indexed mesh program, object and materials in the recipe. The mesh supplies the fallback on unsupported devices and can drive the splats even if your capture has no joint weights.
+
+Use a capture you have permission to animate and redistribute, including permission from the person depicted. The packed points and colours travel with the recipe. A public revision makes the data downloadable.
+
+### Align and pack a capture
+
+Export one standing rest pose. Match the mesh **after** its object transform, in the same 1.8 m actor frame with feet at the origin, +Y up and face toward +Z. Leave the character’s world position, yaw, final height and motion out of the file. The player applies them to the whole actor. A walk or run loops in place unless the visitor moves the player character.
+
+From the kit root, run one of these commands. The first assumes the file already matches the mesh. The second converts a Z-up capture in millimetres, turns it half a revolution and lifts it 2 cm.
+
+```sh
+node cli.mjs pack-gaussians coat coat.splat > coat-set.json
+node cli.mjs pack-gaussians coat scan.ply --up z --scale 0.001 --yaw 180 --offset 0,0.02,0 > coat-set.json
+```
+
+The command writes a JSON fragment with a top-level `gaussianSets` map to standard output. Merge its `coat` entry into `world.json` under `gaussianSets`, keeping any other sets. The terminal also shows the fields to add to the matching skin. For example, the fourth object in `objects` could have this binding.
+
+```json
+{"object":3,"gaussian":"coat"}
+```
+
+Without a weights file, each splat follows the nearest surface triangle in the rest pose. Separate the arms from the torso before capture so the elbow cannot accidentally follow the ribs. Check the back of the knees, sleeve cuffs and shoulders through a full motion cycle.
+
+| Option | Effect |
+| --- | --- |
+| `--up` | Rotate the source up axis to +Y. Choose `y` (default), `-y`, `z` or `-z`. For `z`, XYZ becomes X, Z, −Y. |
+| `--yaw` | Turn around +Y in degrees after aligning up. Positive 90° turns +Z toward +X. Both rotations also turn the ellipsoids. |
+| `--scale` | Multiply centres and radii by a positive number to convert source units to metres. Default 1. |
+| `--offset` | Add a final comma-separated XYZ displacement in metres. Default `0,0,0`. |
+| `--count` | Keep a requested number of evenly spaced records in file order. The default keeps all records and rejects more than 100,000. |
+| `--weights` | Supply a JSON file of joint indices and weights in the same order as the source file. |
+
+### Bring per-splat weights
+
+If your exporter provides linear blend skinning (LBS), map the source skeleton to the [22 rig names](#attach-a-gold-cuff) first. For example, this crosswalk maps a right sleeve. Left and right are the actor’s own sides.
+
+| Source bone | `humanoid-v1` name | Index in this example |
+| --- | --- | --- |
+| `upper_arm.R` | `RightArm` | 0 |
+| `forearm.R` | `RightForeArm` | 1 |
+
+For a two-splat file, save the following as `sleeve-weights.json`. The first point follows the upper arm. The second shares movement between both bones.
+
+```json
+{
+  "joints": ["RightArm", "RightForeArm"],
+  "indices": [[0], [0, 1]],
+  "weights": [[1], [0.35, 0.65]]
+}
+```
+
+Supply one row per **original** splat in both arrays, including rows later skipped by `--count`. Each row has one to four zero-based indices and the same number of finite, nonnegative weights with a positive sum. The packer normalizes each row and quantizes the weights to bytes totalling 255. If the exporter sorts splats by importance, apply that same permutation to the weights before packing.
+
+```sh
+node cli.mjs pack-gaussians sleeve sleeve.splat --weights sleeve-weights.json > sleeve-set.json
+```
+
+The `joints` order must match the skin exactly. If the mesh already has vertex weights, remap the incoming indices into its existing joint order. Changing that order changes how the mesh bends.
+
+```json
+{"object":3,"joints":["RightArm","RightForeArm"],"gaussian":"sleeve"}
+```
+
+### Validate and save
+
+For a programmatic example, this reads the weight file and an existing original recipe, then writes a separate candidate manifest for review. Replace the coordinate, character ID and object index with your own. Keep source files and intermediate JSON outside the world directory.
+
+```sh
+node --input-type=module <<'JS'
+import {readFile, writeFile} from 'node:fs/promises'
+import {packGaussianFile} from './tools/pack-gaussians.mjs'
+const world = JSON.parse(await readFile('worlds/42/-17/world.json', 'utf8'))
+const {gaussianSets, skin} = await packGaussianFile(['sleeve', 'sleeve.splat', '--weights', 'sleeve-weights.json'])
+const actor = world.characters.find(c => c.id === 'courier')
+const target = actor.skins.find(s => s.object === 3)
+if (target.joints && JSON.stringify(target.joints) !== JSON.stringify(skin.joints))
+  throw Error('Remap the sleeve weights into the mesh joint order first.')
+world.gaussianSets = {...world.gaussianSets, ...gaussianSets}
+Object.assign(target, skin)
+await writeFile('candidate.json', JSON.stringify(world), {flag:'wx'})
+JS
+```
+
+Review the candidate, then use it as the world’s `world.json`. Keep the exact Pipe files. Run `npm run validate -- 42,-17` and follow [Save a local original as a private draft](README.md#save-a-local-original-as-a-private-draft). The kit’s layout preview draws a standing box. Check both the capture and a [mesh-only copy](#export-for-an-older-validator) in the full player. The [packing tests](tools/pack-gaussians.test.mjs) build a complete example with an original two-splat badge.
+
+### Formats and limits
+
+- Supply standard 32-byte `.splat` records or an uncompressed ASCII or little-endian binary 3DGS PLY 1.0 with one nonempty vertex table. PLY needs XYZ, log scales `scale_0…2`, DC colour `f_dc_0…2`, logit `opacity` and WXYZ rotation `rot_0…3`. The packer keeps the constant colour term. Higher spherical harmonics, cameras and motion clips stay out of the recipe.
+- The output descriptor contains `encoding`, `count` and a gzip payload in canonical base64 `data`. Each `gzip-splat-v1` record holds six little-endian float32 values (XYZ centre and three positive standard deviations), RGBA bytes and four biased WXYZ quaternion bytes. `gzip-splat-lbs-v1` appends four joint index bytes and four weight bytes, padded with zeros.
+- Each local input file can be up to 64 MiB. The packer accepts up to one million source records. The world supports up to eight named sets, eight bound skins and 100,000 splats in total. Every set needs a binding. Reusing a set counts its splats once per binding toward the playback limit. The **whole recipe** must fit in 5 MiB, including base64 and the fallback mesh. Lower `--count` if necessary.
+
+### Export for an older validator
+
+If a tool supports skinned characters but rejects the Gaussian fields, use `mesh-only` on a full recipe JSON file with inline `sources`. To assemble one from a local world, replace `42,-17` with its coordinate and run both commands from the kit root. Keep the output files outside the world directory.
+
+```sh
+node --input-type=module -e "import {local} from './recipe.mjs'; console.log(JSON.stringify(await local('42,-17')))" > recipe.json
+node cli.mjs mesh-only recipe.json > mesh-only.json
+```
+
+The second command drops `gaussianSets` and every skin’s `gaussian` reference, validates the result and prints the complete JSON recipe. It preserves the mesh, ordered joints, character motion, credits and source hashes. Use separate input and output paths so shell redirection keeps the original intact. Check the result against the target validator if it also predates other recipe features.
+
+### Propose a new Gaussian encoding
+
+Open an [issue in the public recipe kit](https://github.com/ai3d-dev/worldneverends/issues/new) to discuss the format. Use a tiny original synthetic sample or a public sample cleared for redistribution. Leave private scans and identities out of the issue. Include these details.
+
+- Explain the use case, proposed versioned encoding ID and how to reproduce a decoded example.
+- Specify byte order, record layout, compression, colour space, opacity, scale and rotation conventions. Report the encoded size, maximum decoded size, memory cost and count limits within the recipe budget.
+- Show how to convert units, axes, handedness and rest pose to the actor frame. Include the joint-name mapping, influence ordering and weight normalization when applicable.
+- Supply an ordinary skinned mesh for fallback. Describe how older readers can keep the character playable.
+- Include expected results for a round trip, malformed and oversized payload rejection, a standing pose and a moving joint. Compare the capture and mesh fallback from the same views.
+
+New encodings require code review and support in the kit validator and player before use. An issue or a recipe cannot register a decoder. Follow the separate [world submission process](README.md#inherit-and-submit-a-world) for content.
+
 ## Add a guide to Sun Dial
 
 In a local copy of [Sun Dial](examples/worlds/1/-1/world.json), add the `characters` field below at the top level of `world.json`. Keep the existing objects, route, `forms.pipe` and hashes.
@@ -103,7 +219,7 @@ The optional `characters` array takes up to 24 entries. Each needs only `id`, `r
 | `accessories` | `[]` | Any combination of `glasses`, `cap`, `scarf` and `backpack`, each at most once. |
 | `colors` | Built-in colours | Override any of `skin`, `hair`, `top`, `pants`, `shoes` and `accent` with `"#RRGGBB"` strings. |
 | `body` | `false` with skins, otherwise `true` | Show the built-in body. Hiding it requires a skin or a rigid attachment. |
-| `skins` | Omitted | 1–16 entries with an `object` index and an optional `joints` list of 1–22 distinct names. |
+| `skins` | Omitted | 1–16 entries with an `object` index, an optional `joints` list of 1–22 distinct names and an optional [`gaussian` set name](#pack-gaussian-splats-for-a-character). |
 | `attachments` | `[]` | Up to 128 pairs of `[objectIndex, jointName]`. |
 
 Authored motions loop in place, including `walk` and `run`. To freeze a jump near its peak, set `"motion": "jump", "speed": 0, "phase": 0.79`. While the visitor controls an avatar, navigation drives its position, direction and stride. The authored motion settings apply again when the camera detaches.

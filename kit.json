@@ -26,6 +26,17 @@
   "guide": "README.md",
   "format": {
     "name": "Spiffy",
+    "gaussians": {
+      "optional": true,
+      "encodings": ["gzip-splat-v1", "gzip-splat-lbs-v1"],
+      "rig": "humanoid-v1",
+      "maxSplats": 100000,
+      "maxBindings": 8,
+      "maxInfluences": 4,
+      "guide": "CHARACTERS.md#pack-gaussian-splats-for-a-character",
+      "pack": "node cli.mjs pack-gaussians NAME FILE [--weights skin.json]",
+      "fallback": "node cli.mjs mesh-only recipe.json"
+    },
     "guide": "README.md#how-a-recipe-builds-a-world",
     "benchmarks": "https://worldneverends.com/technology#benchmarks"
   },
@@ -48,7 +59,7 @@
     "path": "/assets/worker-DZx2Vdl2.js",
     "sha256": "977ab8df172a61f807a9b9708d1bdcf38c09610745b788b7a32f98c8eff2baf9"
   },
-  "validatorSha256": "120e0103cda7baf3839542087cf6f3155af9431e44d7608706b5aaa69133d4d1",
+  "validatorSha256": "2bd087da637a37d16c4813d6e7cab818ab3ecf8fdde4f4be7333998cc6f8c557",
   "policySha256": "a688b54033ca1368e5d9ceb741414d6c0b56a8bc3c6de4bdacbaed14c9161659",
   "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4",
   "optionalFiles": [
@@ -93,5 +104,6 @@
     "guide": "STYLE.md#change-the-world-with-a-variant"
   },
   "packedMeshSha256": "c429d8b2a7c361c5a7d6362bf6e0430db6b9e9d937079360a00c463901c8a666",
-  "textureSetsSha256": "d2fdff2f0e2837e94a3c06b8d959ab524fb351e4d5d064d9cfb2dac031c1ee0e"
+  "textureSetsSha256": "d2fdff2f0e2837e94a3c06b8d959ab524fb351e4d5d064d9cfb2dac031c1ee0e",
+  "gaussianSetsSha256": "9c819865a392e71ace33d72545e075524367b16459583cbebb359d49bbb96738"
 }

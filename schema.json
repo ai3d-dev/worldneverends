@@ -484,6 +484,43 @@
       "minProperties": 0,
       "maxProperties": 16
     },
+    "gaussianSets": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(?!(?:constructor|prototype|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "encoding": {
+            "enum": [
+              "gzip-splat-v1",
+              "gzip-splat-lbs-v1"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "data": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+/]+={0,2}(?![\\s\\S])",
+            "minLength": 4,
+            "maxLength": 5242880
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "encoding",
+          "count",
+          "data"
+        ]
+      },
+      "minProperties": 0,
+      "maxProperties": 8
+    },
     "surfaces": {
       "type": "object",
       "propertyNames": {
@@ -1873,6 +1910,10 @@
                   "maxItems": 22,
                   "minItems": 1,
                   "uniqueItems": true
+                },
+                "gaussian": {
+                  "type": "string",
+                  "pattern": "^(?!(?:constructor|prototype|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
                 }
               },
               "additionalProperties": false,
