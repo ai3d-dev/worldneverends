@@ -1,12 +1,16 @@
-# World Never Ends
+# World Never Ends · Spiffy
 
-**Spiffy is a recipe format for interactive 3D worlds.** GitHub stores each published recipe and its version history. When you open a world, [WNE Engine](https://github.com/yosun/wne-engine) builds the geometry in a browser worker so you can walk through it.
+**Spiffy is a compact text format for interactive 3D worlds.** You and your AI can write and edit the recipe. GitHub keeps each published version. When you open a world, [WNE Engine](https://github.com/yosun/wne-engine) builds the geometry in your browser.
 
-![GitHub stores the Spiffy recipe. The browser builds the scene on demand. The Cathedral of Living Trees recipe is 99.3% smaller than its optimized static GLB.](docs/images/spiffy-flow.webp)
+**3,744 bytes build 674,858 triangles.** The Cathedral of Living Trees recipe is **99.3% smaller** than its optimized static GLB and **99.9% smaller** than its Blender `.blend` scene with linked meshes. All three use Brotli quality 11.
 
-The Cathedral of Living Trees describes **674,858 triangles in 3,744 bytes**, **99.3% smaller** than its 570,916-byte optimized static GLB. Both files use Brotli compression. The median reduction was **90.2%** across the 80 worlds in the December 26, 2026 Atlas snapshot. [Benchmark results and method](https://worldneverends.com/technology#benchmarks)
+[Read the recipe](https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2) · [Walk through the Cathedral](https://worldneverends.com/go/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) · [Check the measurements](docs/benchmarks.md)
 
-[Read the Cathedral recipe](https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2) · [Walk through that revision](https://worldneverends.com/go/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) · [Run the local preview](#try-a-layout) · [Browse the guides](#guides-and-examples)
+![GitHub stores the Spiffy recipe. WNE Engine builds the 3D scene in the browser when you open it.](docs/images/spiffy-flow.webp)
+
+Across [80 Atlas worlds](https://worldneverends.com/technology#benchmarks), the median size reduction against optimized GLB was **90.2%**. The Blender test covered the Cathedral alone.
+
+[Create with AI](#use-an-ai-agent) · [Run the local preview](#try-a-layout) · [Browse the guides](#guides-and-examples)
 
 ## How a recipe builds a world
 
@@ -21,7 +25,7 @@ The Cathedral’s `bowers` program places rings of vertices along branching curv
 ]
 ```
 
-Read each row as shape, material, XYZ position in metres and XYZ scale. The two placements put the same oak bower six metres apart. The complete recipe uses five mesh programs and 17 placements.
+Read each row as shape, material, XYZ position in metres and XYZ scale. The two oak bowers stand six metres apart. To move them one metre closer together, you or your AI can change just the first row’s `15` to `14`. Git records that small edit. The browser rebuilds the scene from the updated recipe.
 
 [Open the exact manifest](https://github.com/ai3d-dev/worldneverends/blob/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2/world.json) · [Rebuild a published revision](#recover-a-published-revision) · [Try the WNE Engine examples](https://github.com/yosun/wne-engine#build-and-edit)
 
@@ -273,7 +277,7 @@ git cat-file -e "$REV^{commit}"
 node reinflate.mjs "$REV" 0,0
 ```
 
-To rebuild the exact Cathedral from the benchmark, run `node reinflate.mjs 48a96afe747df7c1a00c5b30314b37591a6c5d6e -2,2` from the same clone. The report shows `instances: 17` and `instanceTriangles: 674858`.
+To rebuild the exact Cathedral from the benchmark, run `node reinflate.mjs 48a96afe747df7c1a00c5b30314b37591a6c5d6e -2,2` from the same clone. The report shows `instances: 17` and `instanceTriangles: 674858`. If you see `WNE_PLAYER_UNAVAILABLE` with `spawnSync` and `ETIMEDOUT`, the worker exceeded its 12-second limit. Retry on a less busy machine. You can [check the recipe size](docs/benchmarks.md#check-the-recipe-size) independently.
 
 For an older release, take its full `rev` from that site’s `records` in the index. Keep the original manifest, engine label and source bytes intact. The recovery command checks source hashes, rebuilds the geometry for every variant and prints a report. The report distinguishes the original `declaredEngine` from the current `engine`. The legacy label `sculta@0.4.7` also runs through WNE Forms v1. Geometry buffers can differ in vertex order, triangle diagonals or UV layout from older builds. Check any program that relies on a particular vertex index in the full player.
 
