@@ -19,6 +19,10 @@ if(command==='pack-meshes'){
   const {gaussianSets,skin}=await packGaussianFile(process.argv.slice(3))
   console.log(JSON.stringify({gaussianSets}))
   console.error('Merge into the matching characters[].skins[] entry and keep its object index',JSON.stringify(skin))
+}else if(command==='page-gaussians'||command==='pin-gaussians'){
+  const {pageGaussians,pinGaussians}=await import('./tools/page-gaussians.mjs')
+  const pack=command==='page-gaussians'?pageGaussians:pinGaussians
+  console.log(JSON.stringify(pack(process.argv.slice(3))))
 }else if(command==='mesh-only'){
   if(!coord||process.argv.length!==4)throw Error('Use mesh-only recipe.json')
   const {validate}=await import('./validate.mjs')
@@ -32,7 +36,7 @@ if(command==='pack-meshes'){
   }
   console.log(JSON.stringify(await validate(recipe,{reviewed})))
 }else{
-  if(!['preview','validate'].includes(command)) throw Error('Expected preview, validate, pack-meshes, pack-textures, pack-gaussians or mesh-only')
+  if(!['preview','validate'].includes(command)) throw Error('Expected preview, validate, pack-meshes, pack-textures, pack-gaussians, page-gaussians, pin-gaussians or mesh-only')
   const recipe=coord ? await local(coord) : await local('1,-1',true)
   console.log('Valid',recipe.coord)
   for(const warning of surfaceAdvice(recipe))console.warn(warning)

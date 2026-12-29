@@ -2,7 +2,8 @@ import { validatePipe } from './engine/policy.js'
 import { checkMesh } from './engine/mesh.js'
 import { packedMeshEntries, packedMeshLimits } from './engine/packed-meshes.js'
 import { textureSetLimits, validateTextureSets, verifyTextureSets } from './texture-sets.js'
-import { gaussianEncodings, gaussianSetLimits, verifyGaussianSets } from './gaussian-sets.js'
+import { gaussianEncodings, inlineGaussianEncodings, pagedGaussianEncodings,
+  gaussianRepositoryPattern, gaussianSetLimits, verifyGaussianSets } from './gaussian-sets.js'
 import { presets, palettes } from './engine/styles.js'
 import { variation } from './engine/variants.js'
 import { checkInputReferenceDetails } from './src/reference-provenance.js'
@@ -207,12 +208,23 @@ const textureSet=record({
   height:boundedInt(1,textureSetLimits.dimension),channels:boundedInt(1,15),
   data:{...pattern('^[A-Za-z0-9+/]+={0,2}(?![\\s\\S])'),minLength:4,maxLength:textureSetLimits.encodedBytes}
 })
+const inlineSet = record({
+  encoding:{enum:inlineGaussianEncodings},
+  count:boundedInt(1,gaussianSetLimits.count),
+  data:{...pattern('^[A-Za-z0-9+/]+={0,2}(?![\\s\\S])'),minLength:4,maxLength:gaussianSetLimits.encodedBytes}
+})
+const pagedSet = record({
+  encoding:{enum:pagedGaussianEncodings},count:boundedInt(1,gaussianSetLimits.pagedCount),
+  repository:pattern(gaussianRepositoryPattern),revision:pattern('^[a-f0-9]{40}$'),overview:sha256,
+  pages:list(record({
+    sha256,count:boundedInt(1,gaussianSetLimits.pageSize),samples:boundedInt(1,gaussianSetLimits.pageSize),
+    bounds:tuple(n,n,n,n,n,n)
+  }),gaussianSetLimits.pages,1)
+})
+// Keep the encoding list discoverable at the original schema path.
 const gaussianSets = {
-  ...dict(record({
-    encoding:{enum:gaussianEncodings},
-    count:boundedInt(1,gaussianSetLimits.count),
-    data:{...pattern('^[A-Za-z0-9+/]+={0,2}(?![\\s\\S])'),minLength:4,maxLength:gaussianSetLimits.encodedBytes}
-  }),gaussianSetLimits.sets),minProperties:0
+  ...dict({...choice(inlineSet,pagedSet),properties:{encoding:{enum:gaussianEncodings}}},
+    gaussianSetLimits.sets),minProperties:0
 }
 const fields = {
   version:exact(1), coord, title:text(120), description:text(2000), credit:text(300), citation, creation, references,

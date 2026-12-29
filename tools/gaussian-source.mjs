@@ -2,8 +2,8 @@
 // Read named 3DGS properties in place so optional higher SH bands never
 // alter the correspondence between the source vertices and the skin data.
 const byte=x=>Math.max(0,Math.min(255,Math.round(x)))
-function checkCount(n){
- if(!Number.isSafeInteger(n)||n<1||n>1000000)throw Error('Supply 1 to 1,000,000 Gaussian records.')
+function checkCount(n,max=1000000){
+ if(!Number.isSafeInteger(n)||n<1||n>max)throw Error('Supply 1 to '+max.toLocaleString('en-US')+' Gaussian records.')
  return n
 }
 
@@ -33,7 +33,9 @@ for(const [name,type,size] of [
  types.set(type,{read,size})
 }
 
-function plyReader(bytes){
+// Page packing supplies only the header and a file length. Its read calls
+// pass a block of complete binary vertex rows, starting at byte zero.
+export function plyReader(bytes,{fileSize=bytes.length,maxRecords,binaryOnly=false}={}){
  const text=new TextDecoder()
  let offset=0
  // Bound each allocation independently. Never split the whole ASCII payload.
@@ -50,6 +52,7 @@ function plyReader(bytes){
  if(line(headerEnd)!=='ply')throw Error('Missing PLY header.')
  const format=line(headerEnd)
  const ascii=format==='format ascii 1.0'
+ if(ascii&&binaryOnly)throw Error('Page packing requires binary little-endian PLY 1.0.')
  if(!ascii&&format!=='format binary_little_endian 1.0')throw Error('Use ASCII or binary little-endian PLY 1.0.')
  const fields=new Map()
  let sourceCount,element,stride=0
@@ -61,7 +64,7 @@ function plyReader(bytes){
   const [kind,name,arg]=parts
   if(kind==='element'&&parts.length===3&&/^\d+$/.test(arg)){
    element=name
-   if(name==='vertex'&&!sourceCount)sourceCount=checkCount(Number(arg))
+   if(name==='vertex'&&!sourceCount)sourceCount=checkCount(Number(arg),maxRecords)
    else if(name==='vertex'||Number(arg)!==0)throw Error('Use an uncompressed Gaussian PLY with a single vertex table.')
   }else if(kind==='property'&&element){
    if(element!=='vertex')continue // An empty face table has no records.
@@ -72,10 +75,10 @@ function plyReader(bytes){
   }else throw Error('Invalid PLY header.')
  }
  if(!sourceCount||!channels.every(name=>fields.has(name)))throw Error('Choose a Gaussian PLY with position, log scales, DC color, opacity and rotation.')
- if(!ascii&&offset+stride*sourceCount!==bytes.length)throw Error('PLY data size does not match its header.')
+ if(!ascii&&offset+stride*sourceCount!==fileSize)throw Error('PLY data size does not match its header.')
  const props=channels.map(name=>fields.get(name))
  const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
- return {sourceCount,read(i,row){
+ return {sourceCount,stride,headerLength:offset,read(i,row,block){
   if(ascii){
    const parts=line(Math.min(bytes.length,offset+16384)).split(/\s+/)
    if(parts.length!==fields.size)throw Error('Incorrect number of values in a PLY vertex.')
@@ -88,8 +91,8 @@ function plyReader(bytes){
     if(![9,10,13,32].includes(bytes[j]))throw Error('Extra PLY data after the final vertex.')
    }
   }else{
-   const start=offset+stride*i
-   for(let k=0;k<props.length;k++)row[k]=props[k].read.call(data,start+props[k].at,true)
+   const start=(block?0:offset)+stride*i
+   for(let k=0;k<props.length;k++)row[k]=props[k].read.call(block??data,start+props[k].at,true)
   }
   // Standard 3DGS stores log radii, logit opacity and SH coefficients.
   // Only the constant (view-independent) SH term contributes here.

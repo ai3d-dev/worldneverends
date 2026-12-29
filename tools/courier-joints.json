@@ -1,0 +1,6 @@
+[
+  "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
+  "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "LeftUpLeg", "LeftLeg", "LeftFoot",
+  "RightShoulder", "RightArm", "RightForeArm", "RightHand", "RightUpLeg", "RightLeg", "RightFoot",
+  "LeftToeBase", "RightToeBase"
+]

@@ -3,19 +3,64 @@
 export const gaussianSetLimits = Object.freeze({
   sets: 8,
   bindings: 8,
+  // The original inline codec inflates eagerly. Paged sources are streamed.
   count: 100000,
+  pageSize: 32768,
+  pages: 8192,
+  overview: 65536,
+  pagedCount: 8192 * 32768,
   joints: 22,
   position: 100000,
   scale: 1000,
   encodedBytes: 5 * 1024 * 1024,
 })
-export const gaussianEncodings = Object.freeze(['gzip-splat-v1', 'gzip-splat-lbs-v1'])
+export const inlineGaussianEncodings = Object.freeze(['gzip-splat-v1', 'gzip-splat-lbs-v1'])
+export const pagedGaussianEncodings = Object.freeze(['paged-splat-v1', 'paged-splat-lbs-v1'])
+export const gaussianEncodings = Object.freeze([...inlineGaussianEncodings,...pagedGaussianEncodings])
+export const gaussianRepositoryPattern = '^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/(?!\\.{1,2}$)[a-zA-Z0-9_.-]{1,100}(?![\\s\\S])'
+const repository = new RegExp(gaussianRepositoryPattern)
+const digest = /^[0-9a-f]{64}(?![\s\S])/
+const commit = /^[0-9a-f]{40}(?![\s\S])/
+const pageFields = ['count','samples','sha256','bounds']
+const manifestFields = ['encoding','count','repository','revision','overview','pages']
+const exactFields = (obj,keys) => record(obj) && Object.keys(obj).length === keys.length &&
+  keys.every(key => Object.hasOwn(obj,key))
+const positiveInt = (n,max) => Number.isSafeInteger(n) && n > 0 && n <= max
+const match = (re,text) => typeof text === 'string' && re.test(text)
+export const isPagedGaussian = set => pagedGaussianEncodings.includes(set?.encoding)
+export const weightedGaussian = set => set?.encoding === 'gzip-splat-lbs-v1' || set?.encoding === 'paged-splat-lbs-v1'
+
+// Check all metadata offline. External bytes never enter recipe validation,
+// geometry reconstruction, storage, or automatic thumbnail generation.
+export function gaussianOverviewCount(set) {
+  if (!exactFields(set,manifestFields) || !isPagedGaussian(set) ||
+      !positiveInt(set.count,limits.pagedCount) || !match(repository,set.repository) ||
+      !match(commit,set.revision) || !match(digest,set.overview) ||
+      !Array.isArray(set.pages) || !positiveInt(set.pages.length,limits.pages))
+    throw Error('Invalid paged Gaussian manifest')
+  let count=0, samples=0
+  for (const page of set.pages) {
+    if (!exactFields(page,pageFields) || !positiveInt(page.count,limits.pageSize) ||
+        !positiveInt(page.samples,page.count) || !match(digest,page.sha256) ||
+        !Array.isArray(page.bounds) || page.bounds.length!==6)
+      throw Error('Invalid Gaussian page descriptor')
+    for (let j=0;j<6;j++) {
+      const n=page.bounds[j]
+      if (!Number.isFinite(n) || Math.abs(n)>=limits.position || j<3 && n>page.bounds[j+3])
+        throw Error('Invalid Gaussian page bounds')
+    }
+    count+=page.count
+    samples+=page.samples
+  }
+  if (count!==set.count || samples>limits.overview) throw Error('Invalid Gaussian page totals')
+  return samples
+}
 
 const limits = gaussianSetLimits
 const id = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}(?![\s\S])/
 const fields = ['encoding', 'count', 'data']
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
-const stride = encoding => encoding === 'gzip-splat-lbs-v1' ? 40 : 32
+const stride = encoding => weightedGaussian({encoding}) ? 40 : 32
 
 function canonicalBase64(value) {
   if (value.length < 4 || value.length % 4 || !/^[A-Za-z0-9+/]+={0,2}(?![\s\S])/.test(value)) return false
@@ -34,6 +79,10 @@ export function gaussianSetEntries(sets) {
   for (const [name, set] of entries) {
     if (!id.test(name) || name === 'prototype' || Object.hasOwn(Object.prototype, name))
       throw Error('Invalid Gaussian set name')
+    if (isPagedGaussian(set)) {
+      gaussianOverviewCount(set)
+      continue
+    }
     if (!record(set) || Object.keys(set).length !== fields.length ||
         !fields.every(key => Object.hasOwn(set, key)) || !gaussianEncodings.includes(set.encoding) ||
         !Number.isSafeInteger(set.count) || set.count < 1 || typeof set.data !== 'string')
@@ -151,8 +200,24 @@ function readRecords(bytes, encoding, jointCount, keep) {
     }
     if (step === 40 && total !== 255) throw Error('Gaussian weights must sum to 255 at record ' + i)
   }
-  if (!visible) throw Error('Gaussian set contains no visible splats')
+  if (!visible && !pagedGaussianEncodings.includes(encoding)) throw Error('Gaussian set contains no visible splats')
   return result
+}
+
+function pageRecords(bytes, encoding, jointCount, keep) {
+  const step = stride(encoding)
+  if (!pagedGaussianEncodings.includes(encoding) || !positiveInt(jointCount,limits.joints) ||
+      !(bytes instanceof Uint8Array) || !positiveInt(bytes.length / step,limits.overview))
+    throw Error('Invalid Gaussian page records')
+  return readRecords(bytes,encoding,jointCount,keep)
+}
+
+export function validateGaussianPage(bytes,encoding,jointCount=limits.joints) {
+  pageRecords(bytes,encoding,jointCount,false)
+}
+
+export function decodeGaussianPage(bytes,encoding,jointCount=limits.joints) {
+  return pageRecords(bytes,encoding,jointCount,true)
 }
 
 // The ordinary skin validator checks each fallback mesh, including variants.
@@ -167,9 +232,9 @@ export async function verifyGaussianSets({gaussianSets, characters = []}) {
       if (gaussian === undefined) continue
       if (!Object.hasOwn(gaussianSets ?? {}, gaussian)) throw Error('Unknown Gaussian set ' + gaussian)
       const set = gaussianSets[gaussian]
-      count += set.count
+      if (!isPagedGaussian(set)) count += set.count
       if (++bindings > limits.bindings || count > limits.count) throw Error('Gaussian binding budget exceeded')
-      if (set.encoding === 'gzip-splat-lbs-v1' && !joints?.length)
+      if (weightedGaussian(set) && !joints?.length)
         throw Error('Weighted Gaussian sets require explicit skin joints')
       const size = joints?.length ?? limits.joints
       palettes.set(gaussian, Math.min(size, palettes.get(gaussian) ?? limits.joints))
@@ -179,17 +244,18 @@ export async function verifyGaussianSets({gaussianSets, characters = []}) {
     if (!palettes.has(name)) throw Error('Unreferenced Gaussian set ' + name)
   }
   for (const [name, set] of entries) {
-    readRecords(await unpack(set), set.encoding, palettes.get(name), false)
+    if (!isPagedGaussian(set)) readRecords(await unpack(set), set.encoding, palettes.get(name), false)
   }
 }
 
 export async function decodeGaussianSet(set) {
   gaussianSetEntries({cloud: set})
+  if (isPagedGaussian(set)) throw Error('Use the Gaussian page loader for paged assets')
   return readRecords(await unpack(set), set.encoding, limits.joints, true)
 }
 
 export async function packGaussianSet(bytes, encoding = 'gzip-splat-v1') {
-  if (!gaussianEncodings.includes(encoding)) throw Error('Unknown Gaussian encoding')
+  if (!inlineGaussianEncodings.includes(encoding)) throw Error('Unknown Gaussian encoding')
   const step = stride(encoding)
   if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length % step || bytes.length / step > limits.count)
     throw Error('Expected 1 to 100000 complete ' + step + '-byte Gaussian records')
