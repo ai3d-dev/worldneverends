@@ -32,15 +32,17 @@ Only a trusted maintainer may stage a review. Compare the recipe digest to the i
 node publish.mjs review "$MERGE" "$APPROVED_DIGEST" "$WEBP_PATH"
 ```
 
-Use a two-parent merge commit at that exact head, with no base change. The main push triggers an independent read-only rebuild. A separate job uses only trusted code from the prior base and built-in Node modules to verify the release and fast-forward delivery. It has no app or Cloudflare credentials. Inspect the run and verify both the coordinate and its pinned link. Publication is complete only once the accepted SHA is visible in the index. Verify live playback separately.
+The trusted local publication agent stages the reviewed map image, square JPEGs for the default and every variant, and the poster index before pushing the checked two-parent merge. Check the exact maintainer approval and inspect every image before publication. Only the Atlas uses a circular crop. The agent then advances delivery directly and verifies the latest and pinned links, embedded players and image bytes. A push to main does not publish a world.
 
-If a job fails, rerun after resolving the cause. For manual recovery, run **Publish approved revision** on protected `main` with the exact approved merge SHA and operation **recover**. This goes through the same verification, delivery and Astra steps as a push. Recover in first-parent order. Concurrent writes cannot overwrite each other. Already published heads are idempotent. Older revisions stay in each site's records. A hidden site reserves the coordinate and exposes no records to the player. Removing public access does not erase Git history.
+Recover a partial release with the agent’s finish command from the original checkout and reviewed receipt. Process one approved submission at a time. If main or placement changed before merge, prepare the next candidate again and review its images at the new address. Keep the GitHub publishing workflow disabled for normal operations.
 
 Before advancing delivery, both the workflow and the manual publish command download the pinned worker again, check its SHA-256 and require the same active player at [the deployment endpoint](https://worldneverends.com/api/player). The standalone check is `node publish.mjs verify-player`. It always uses the live service, even when `WNE_PLAYER_WORKER` is set.
 
-If a rollback or partial rollout stops delivery, keep the original approval. Check whether the exact merge has already reached the delivery index. A push job uses the kit from the original base. Retrying that job can repeat an obsolete pin or an older workflow without the deployment check. Once protected main and the active viewer agree, use **recover** from current protected main for the original merge SHA in first-parent order. This rebuilds the approved recipe against the current kit. Stop if reconstruction fails and restore a compatible player before trying again.
+If the pinned player changes during rollout, wait for agreement before retrying. Preserve the original release receipt.
 
-The existing publish job waits for the exact approved revision to reach the live player, including time for the R2 mirror's reconciliation, then handles Astra Games for eligible, authorized worlds. It sends the stable player link, which follows future public Atlas revisions. A revision with explicit submit-or-update consent can create a missing listing or update the title and description of the existing one. Earlier update-only consent still applies to existing listings.
+## Optional listing integration
+
+The manual workflow requires separate authorization and is disabled in normal operation. Its listing result is independent of Atlas delivery.
 
 The publisher permits at most five new Astra Games submission attempts in any rolling 24-hour period. It records a reservation before calling Astra so uncertain responses count safely. Existing listing edits do not use a new-submission reservation. Once the limit is reached, the Atlas release stays published and its Astra status shows the limit. Use the existing **sync** operation after the window clears to retry the current revision.
 
@@ -48,7 +50,7 @@ The protected publisher uses the `astra-submission-quota` branch for the reserva
 
 Use operation **sync** to retry Astra Games for the exact current public head. This reads live delivery and checks the provider's submissions without advancing Atlas. A failed first submission can be recovered from a later revision with submit-or-update authorization. The **verify** operation checks the connection and mirror without publishing a world or changing a listing.
 
-If Actions is unavailable, use the trusted checkout and the approved merge with `node publish.mjs publish "$ACCEPTED_SHA"`. On the canonical HTTPS checkout, setting `ASTRA_GAMES_TOKEN`, `WNE_ATLAS_INTAKE_BOT_ID` and `WNE_ASTRA_GAMES_OWNER_ID` also runs the Astra hook in the same command. With a GitHub commit-status token in `GITHUB_TOKEN`, it records the outcome on that revision. If you used the emergency command without the Astra credential, use the workflow's **sync** operation once Actions is available.
+The local agent uses the trusted checkout and the approved merge with `node publish.mjs publish "$ACCEPTED_SHA"`. On the canonical HTTPS checkout, setting `ASTRA_GAMES_TOKEN`, `WNE_ATLAS_INTAKE_BOT_ID` and `WNE_ASTRA_GAMES_OWNER_ID` also runs the Astra hook in the same command. With a GitHub commit-status token in `GITHUB_TOKEN`, it records the outcome on that revision. If you used the emergency command without the Astra credential, use the workflow's **sync** operation once Actions is available.
 
 On the canonical repository, the main-only `astra-games` environment holds the Astra Games bearer token. Set `ASTRA_GAMES_TOKEN` there, set the numeric `WNE_ATLAS_INTAKE_BOT_ID` and `WNE_ASTRA_GAMES_OWNER_ID` repository variables, and use `WNE_ASTRA_GAMES=1` to enable the final publish step. The creator's Atlas review reads the operation result from the `Astra Games` status on the public release commit. A submission accepted for review has a separate status from a listed entry. [Astra Games agent credentials](https://astra-games.ycombinator.com/agents/token) expire after 90 days.
 
@@ -60,7 +62,7 @@ Eligible creator-approved new worlds may use the independent Atlas automation wh
 node publish.mjs review-auto "$MERGE" "$CHECKED_DIGEST" "$WEBP_PATH"
 ```
 
-The receipt binds the checked merge base and head. If main changes before the automation can fast-forward it, the candidate must be rebuilt against the new base. The old receipt stays in Git and cannot approve the new base. The ordinary main push workflow still reconstructs the content and verifies the exact receipt before adding a world to the Atlas. Manual reviews continue to use the procedure above.
+The receipt binds the checked merge base and head. If main changes before the automation can fast-forward it, the candidate must be rebuilt against the new base. The old receipt stays in Git and cannot approve the new base. The local agent verifies the exact receipt before adding a world to the Atlas. Manual reviews continue to use the procedure above.
 
 ## Refresh one published miniature
 

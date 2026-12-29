@@ -1,8 +1,5 @@
 name: Publish approved revision
 on:
-  push:
-    branches: [main]
-    paths: ['worlds/**']
   workflow_dispatch:
     inputs:
       revision:
@@ -23,8 +20,8 @@ concurrency:
 permissions:
   contents: read
 env:
-  REV: ${{ github.event_name == 'workflow_dispatch' && inputs.revision || github.sha }}
-  OPERATION: ${{ github.event_name == 'workflow_dispatch' && inputs.operation || 'publish' }}
+  REV: ${{ inputs.revision }}
+  OPERATION: ${{ inputs.operation }}
 jobs:
   rebuild:
     if: github.ref == 'refs/heads/main'
@@ -32,20 +29,17 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        if: env.OPERATION == 'publish' || env.OPERATION == 'recover'
+        if: env.OPERATION == 'recover'
         with:
-          ref: ${{ github.event.before || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Validate merged tree and reconstruct geometry
-        if: env.OPERATION == 'publish' || env.OPERATION == 'recover'
-        env:
-          PUSH_BASE: ${{ github.event.before }}
+        if: env.OPERATION == 'recover'
         run: |
           set -euo pipefail
           [[ "$REV" =~ ^[a-f0-9]{40}$ ]]
           BASE="$(git rev-parse "$REV^1")"
-          [[ -z "$PUSH_BASE" || "$PUSH_BASE" == "$BASE" ]]
           timeout 60 node --max-old-space-size=256 verify.mjs "$BASE" "$(git rev-parse "$REV^2")" "$REV"
   publish:
     needs: rebuild
@@ -59,12 +53,12 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.event.before || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Verify review and prepare the delivery commit
         id: prepare
-        if: env.OPERATION == 'publish' || env.OPERATION == 'recover'
+        if: env.OPERATION == 'recover'
         run: |
           set -euo pipefail
           [[ "$REV" =~ ^[a-f0-9]{40}$ ]]
