@@ -179,6 +179,10 @@ async function rebuild(recipe){
   const report={coord:recipe.coord,title:recipe.title,engine:player.engine,declaredEngine:recipe.engine,
     workerSha256:player.sha256,
     forms:forms.map(inspect),...summary,
+    ...(recipe.gaussianSets?{gaussianSets:Object.entries(recipe.gaussianSets).map(([name,{encoding,count,data}])=>
+      ({name,encoding,count,gzipSha256:sha(Buffer.from(data,'base64')),
+        skins:recipe.characters.flatMap(actor=>(actor.skins??[]).filter(s=>s.gaussian===name)
+          .map(({object})=>({actor:actor.id,object}))) }))}:{}),
     ...(recipe.textureSets?{textureSets:Object.entries(recipe.textureSets).map(([name,{width,height,channels,data}])=>
       ({name,width,height,channels,gzipSha256:sha(Buffer.from(data,'base64'))}))}:{}),
     ...(recipe.variants?{variants}:{}),

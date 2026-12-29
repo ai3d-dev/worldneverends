@@ -14,8 +14,25 @@ if(command==='pack-meshes'){
   const {packTextures}=await import('./tools/pack-textures.mjs')
   const sets=JSON.parse(await readFile(coord,'utf8'))
   console.log(JSON.stringify({textureSets:await packTextures(sets)}))
+}else if(command==='pack-gaussians'){
+  const {packGaussianFile}=await import('./tools/pack-gaussians.mjs')
+  const {gaussianSets,skin}=await packGaussianFile(process.argv.slice(3))
+  console.log(JSON.stringify({gaussianSets}))
+  console.error('Merge into the matching characters[].skins[] entry and keep its object index',JSON.stringify(skin))
+}else if(command==='mesh-only'){
+  if(!coord||process.argv.length!==4)throw Error('Use mesh-only recipe.json')
+  const {validate}=await import('./validate.mjs')
+  const {reviewed}=await import('./engine/reviewed.js')
+  const recipe=JSON.parse(await readFile(coord,'utf8'))
+  if(!recipe?.sources)throw Error('Supply the full recipe with its Pipe sources.')
+  // A mesh export never needs to unpack the capture.
+  delete recipe.gaussianSets
+  for(const actor of recipe.characters??[]){
+    for(const skin of actor.skins??[])delete skin.gaussian
+  }
+  console.log(JSON.stringify(await validate(recipe,{reviewed})))
 }else{
-  if(!['preview','validate'].includes(command)) throw Error('Expected preview, validate, pack-meshes or pack-textures')
+  if(!['preview','validate'].includes(command)) throw Error('Expected preview, validate, pack-meshes, pack-textures, pack-gaussians or mesh-only')
   const recipe=coord ? await local(coord) : await local('1,-1',true)
   console.log('Valid',recipe.coord)
   for(const warning of surfaceAdvice(recipe))console.warn(warning)

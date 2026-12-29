@@ -333,6 +333,15 @@ test('inspect untrusted merges without running their tree and race two claims',a
   assert.match(statue.geometrySha256,/^[a-f0-9]{64}$/)
   assert.deepEqual(packedReport.variants.other.packedMeshes,packedReport.packedMeshes)
   assert.throws(()=>verify({...packed,slots:{statue:['stone']}}),/faceMaterials/)
+  const point=Buffer.alloc(32,255)
+  for(let i=0;i<6;i++)point.writeFloatLE(i<3?0:.01,i*4)
+  const gaussianSets={badge:{encoding:'gzip-splat-v1',count:1,data:gzipSync(point).toString('base64')}}
+  const characters=[{id:'Guide',rig:'humanoid-v1',position:[0,0,0],skins:[{object:0,gaussian:'badge'}]}]
+  const guide=verify({...altered,variants:{},gaussianSets,characters})
+  assert.equal(guide.gaussianSets[0].count,1)
+  assert.deepEqual(guide.gaussianSets[0].skins,[{actor:'Guide',object:0}])
+  assert.match(guide.gaussianSets[0].gzipSha256,/^[a-f0-9]{64}$/)
+  assert(!JSON.stringify(guide).includes(gaussianSets.badge.data))
   const textureSets={wear:{encoding:'gzip-u8-v1',width:1,height:1,channels:2,
     data:gzipSync(Buffer.from([85])).toString('base64')}}
   const surfaces={gold:{kind:'plain',scale:1,roughness:1,metalness:1,bump:0,textureSet:'wear'}}
@@ -361,7 +370,7 @@ test('inspect untrusted merges without running their tree and race two claims',a
 })
 test('kit pins the shipped validator and vocabulary',async()=>{
   const kit=JSON.parse(readFileSync('kit.json'))
-  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',packedMesh:'engine/packed-meshes.js',textureSets:'texture-sets.js',budgets:'engine/budgets.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
+  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',packedMesh:'engine/packed-meshes.js',textureSets:'texture-sets.js',gaussianSets:'gaussian-sets.js',budgets:'engine/budgets.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
     assert.equal(await hash(readFileSync(file,'utf8')),kit[name+'Sha256'])
 })
 
