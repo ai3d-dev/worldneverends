@@ -28,9 +28,14 @@
     "name": "Spiffy",
     "gaussians": {
       "optional": true,
-      "encodings": ["gzip-splat-v1", "gzip-splat-lbs-v1"],
+      "encodings": ["gzip-splat-v1", "gzip-splat-lbs-v1", "paged-splat-v1", "paged-splat-lbs-v1"],
       "rig": "humanoid-v1",
-      "maxSplats": 100000,
+      "maxSplats": 268435456,
+      "maxInlineSplats": 100000,
+      "pageSize": 32768,
+      "maxPages": 8192,
+      "maxOverviewSplats": 65536,
+      "streaming": "Use node cli.mjs page-gaussians for large captures. Pin public content-addressed pages in a separate GitHub repository with pin-gaussians. Counts describe the complete source per set. The player loads an overview and streams visible pages within device budgets.",
       "maxBindings": 8,
       "maxInfluences": 4,
       "guide": "CHARACTERS.md#pack-gaussian-splats-for-a-character",
@@ -59,7 +64,7 @@
     "path": "/assets/worker-DZx2Vdl2.js",
     "sha256": "977ab8df172a61f807a9b9708d1bdcf38c09610745b788b7a32f98c8eff2baf9"
   },
-  "validatorSha256": "2bd087da637a37d16c4813d6e7cab818ab3ecf8fdde4f4be7333998cc6f8c557",
+  "validatorSha256": "e7e53af8f7d0d5781f729982330e76437a4ba3dbeec828919733ced3654f54d1",
   "policySha256": "a688b54033ca1368e5d9ceb741414d6c0b56a8bc3c6de4bdacbaed14c9161659",
   "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4",
   "optionalFiles": [
@@ -105,5 +110,5 @@
   },
   "packedMeshSha256": "c429d8b2a7c361c5a7d6362bf6e0430db6b9e9d937079360a00c463901c8a666",
   "textureSetsSha256": "d2fdff2f0e2837e94a3c06b8d959ab524fb351e4d5d064d9cfb2dac031c1ee0e",
-  "gaussianSetsSha256": "9c819865a392e71ace33d72545e075524367b16459583cbebb359d49bbb96738"
+  "gaussianSetsSha256": "7c9b13b70c00152a92caeca85894e0162b8716ed68a59cc2d7808ce5129fadde"
 }

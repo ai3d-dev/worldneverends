@@ -491,32 +491,151 @@
         "pattern": "^(?!(?:constructor|prototype|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
       },
       "additionalProperties": {
-        "type": "object",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "encoding": {
+                "enum": [
+                  "gzip-splat-v1",
+                  "gzip-splat-lbs-v1"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "data": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9+/]+={0,2}(?![\\s\\S])",
+                "minLength": 4,
+                "maxLength": 5242880
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "encoding",
+              "count",
+              "data"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "encoding": {
+                "enum": [
+                  "paged-splat-v1",
+                  "paged-splat-lbs-v1"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 268435456
+              },
+              "repository": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/(?!\\.{1,2}$)[a-zA-Z0-9_.-]{1,100}(?![\\s\\S])"
+              },
+              "revision": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{40}$"
+              },
+              "overview": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "pages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32768
+                    },
+                    "samples": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 32768
+                    },
+                    "bounds": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": -1000000,
+                          "maximum": 1000000
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -1000000,
+                          "maximum": 1000000
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -1000000,
+                          "maximum": 1000000
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -1000000,
+                          "maximum": 1000000
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -1000000,
+                          "maximum": 1000000
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -1000000,
+                          "maximum": 1000000
+                        }
+                      ],
+                      "minItems": 6,
+                      "maxItems": 6
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "sha256",
+                    "count",
+                    "samples",
+                    "bounds"
+                  ]
+                },
+                "maxItems": 8192,
+                "minItems": 1
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "encoding",
+              "count",
+              "repository",
+              "revision",
+              "overview",
+              "pages"
+            ]
+          }
+        ],
         "properties": {
           "encoding": {
             "enum": [
               "gzip-splat-v1",
-              "gzip-splat-lbs-v1"
+              "gzip-splat-lbs-v1",
+              "paged-splat-v1",
+              "paged-splat-lbs-v1"
             ]
-          },
-          "count": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 100000
-          },
-          "data": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9+/]+={0,2}(?![\\s\\S])",
-            "minLength": 4,
-            "maxLength": 5242880
           }
-        },
-        "additionalProperties": false,
-        "required": [
-          "encoding",
-          "count",
-          "data"
-        ]
+        }
       },
       "minProperties": 0,
       "maxProperties": 8

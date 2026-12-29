@@ -145,10 +145,32 @@ test('kit discovery matches the distributed codecs and schema',async()=>{
   const kit=JSON.parse(await readFile(new URL('./kit.json',import.meta.url),'utf8'))
   const capabilities=kit.format.gaussians
   assert.equal(capabilities.optional,true)
-  assert.equal(capabilities.maxSplats,gaussianSetLimits.count)
+  assert.equal(capabilities.maxSplats,gaussianSetLimits.pagedCount)
+  assert.equal(capabilities.maxInlineSplats,gaussianSetLimits.count)
   assert.equal(capabilities.maxBindings,gaussianSetLimits.bindings)
   assert.deepEqual(capabilities.encodings,schema.properties.gaussianSets.additionalProperties.properties.encoding.enum)
   for(const [name,digest] of [['gaussian-sets.js',kit.gaussianSetsSha256],['validate.mjs',kit.validatorSha256]]){
     assert.equal(createHash('sha256').update(await readFile(new URL(name,import.meta.url))).digest('hex'),digest)
+  }
+})
+
+test('paged skins keep >10M source rows, are offline on validation and reject unsafe or inconsistent manifests',async()=>{
+  const page={sha256:'b'.repeat(64),count:32768,samples:200,bounds:[-.2,0,-.2,.2,1.8,.2]}
+  const set={encoding:'paged-splat-lbs-v1',repository:'creator/guide-assets',revision:'3'.repeat(40),
+    overview:'a'.repeat(64),pages:Array(320).fill(page),count:10485760}
+  const weighted=s=>recipe(s,[{joints:['Hips']}])
+  assert.equal((await validate(weighted(set))).gaussianSets.coat.count,10485760)
+  await validate(recipe({...set,encoding:'paged-splat-v1'}))
+  await assert.rejects(validate(recipe(set)),/explicit skin joints/)
+  await assert.rejects(decodeGaussianSet(set),/page loader/)
+  for(const patch of [{count:10000000},{repository:'test/..'},{repository:'a/b/../../x'},
+    {repository:'user/site?x'},{repository:'https://host/repo'},{revision:'main'},{revision:'x'.repeat(40)},
+    {overview:'a'.repeat(63)},{data:'AAAA'},{pages:[]},{pages:Array(320).fill({...page,samples:205})}]){
+    assert.throws(()=>gaussianSetEntries({coat:{...set,...patch}}),/Gaussian/)
+    await assert.rejects(validate(weighted({...set,...patch})),/Gaussian|gaussianSets/)
+  }
+  for(const patch of [{samples:0},{samples:32769},{count:32769},{bounds:[2,2,2,1,1,1]},
+    {sha256:'no'},{bounds:[1,2,3,4,NaN,3]},{path:'private/file'}]){
+    assert.throws(()=>gaussianSetEntries({coat:{...set,pages:[{...page,...patch}],count:patch.count??page.count}}))
   }
 })

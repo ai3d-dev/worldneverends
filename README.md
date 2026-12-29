@@ -156,7 +156,7 @@ See how a reusable stylesheet changes the same stage. Click either view to try i
 ## Guides and examples
 
 - [Characters and avatars](CHARACTERS.md) shows how to rig an existing mesh, add a waving guide, control an avatar and attach a prop to a joint. [Try the motions](https://worldneverends.com/guide#characters).
-- [Pack Gaussian splats for a character](CHARACTERS.md#pack-gaussian-splats-for-a-character) shows how to embed a local 3DGS PLY or `.splat` in a recipe, add per-splat joint weights and [export a mesh-only copy](CHARACTERS.md#export-for-an-older-validator).
+- [Pack Gaussian splats for a character](CHARACTERS.md#pack-gaussian-splats-for-a-character) shows how to embed a local 3DGS PLY or `.splat` in a recipe, add per-splat joint weights and [export a mesh-only copy](CHARACTERS.md#export-for-an-older-validator). For large captures, including 10 million or more splats, [pack external pages](CHARACTERS.md#pack-external-pages) with `page-gaussians` and `pin-gaussians`. The page files must be public even when the draft is private.
 - [Materials and lighting](MATERIALS.md) explains finishes, skies and fixtures. [Try the interactive demo](https://worldneverends.com/guide#materials).
 - [Swimming and sound](POOLS.md) covers water depth, diving boards, ladder exits and wet footsteps.
 - [Styles and variants](STYLE.md) covers presets, palettes and alternative states of a world.

@@ -50,6 +50,8 @@ This fragment shows two vertices of a sleeve. Keep the program’s triangle or q
 
 Start with a working [skinned mesh](#rig-an-existing-mesh). The full player can display a Gaussian capture in place of the mesh as the character moves. Keep the indexed mesh program, object and materials in the recipe. The mesh supplies the fallback on unsupported devices and can drive the splats even if your capture has no joint weights.
 
+Use `pack-gaussians` to embed a small capture in the recipe. For larger captures, [pack external pages](#pack-external-pages) to keep every source record.
+
 Use a capture you have permission to animate and redistribute, including permission from the person depicted. The packed points and colours travel with the recipe. A public revision makes the data downloadable.
 
 ### Align and pack a capture
@@ -135,9 +137,69 @@ Review the candidate, then use it as the world’s `world.json`. Keep the exact 
 
 ### Formats and limits
 
+The following limits apply to inline `pack-gaussians` output.
+
 - Supply standard 32-byte `.splat` records or an uncompressed ASCII or little-endian binary 3DGS PLY 1.0 with one nonempty vertex table. PLY needs XYZ, log scales `scale_0…2`, DC colour `f_dc_0…2`, logit `opacity` and WXYZ rotation `rot_0…3`. The packer keeps the constant colour term. Higher spherical harmonics, cameras and motion clips stay out of the recipe.
 - The output descriptor contains `encoding`, `count` and a gzip payload in canonical base64 `data`. Each `gzip-splat-v1` record holds six little-endian float32 values (XYZ centre and three positive standard deviations), RGBA bytes and four biased WXYZ quaternion bytes. `gzip-splat-lbs-v1` appends four joint index bytes and four weight bytes, padded with zeros.
 - Each local input file can be up to 64 MiB. The packer accepts up to one million source records. The world supports up to eight named sets, eight bound skins and 100,000 splats in total. Every set needs a binding. Reusing a set counts its splats once per binding toward the playback limit. The **whole recipe** must fit in 5 MiB, including base64 and the fallback mesh. Lower `--count` if necessary.
+
+### Pack external pages
+
+Use `page-gaussians` for large, aligned captures. It groups nearby splats into files and builds a small overview for streaming. All full-resolution records remain available. The number displayed at once depends on the player and device.
+
+**Prepare the rest pose first.** Place feet at the origin in the same 1.8 m actor frame as the transformed fallback mesh, with arms down, +Y up and +Z forward. Convert units, pose and heading before packing. Joint names alone cannot convert a T-pose or a different skeleton's bind pose.
+
+| Input | Joint data |
+| --- | --- |
+| Standard 32-byte `.splat` or binary little-endian 3DGS `.ply` | Omit both flags for the mesh to drive the splats. PLY uses the named Gaussian channels above and retains DC colour. |
+| Either of those files plus `--weights skin.bin --joints joints.json` | Supply exactly eight bytes per original row in source order. The first four bytes are palette indices and the last four are unsigned weights totalling 255. Every positive weight needs an in-range index. |
+| Interleaved `.splat40` plus `--joints joints.json` | Each 32-byte splat already has its eight joint bytes appended. |
+
+For either weighted format, `joints.json` is the skin's ordered array of unique `humanoid-v1` names. A custom sleeve mesh whose own palette is `["RightArm","RightForeArm"]` can use indices 0 and 1. Keep the same order on the mesh. The binary sidecar uses the same row order as the original capture. The packer moves each row with its weights.
+
+**For Studio's visiting courier**, export indices using [the courier palette](tools/courier-joints.json) and pass `--joints tools/courier-joints.json`. The right upper arm and forearm use indices **14 and 15** on this rig. Remap indices in your exporter before packing. Swapping the palette file alone changes the motion. A shorter list works only if it matches the beginning of the selected skin's list in exactly the same order.
+
+```json
+[
+  "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
+  "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "LeftUpLeg", "LeftLeg", "LeftFoot",
+  "RightShoulder", "RightArm", "RightForeArm", "RightHand", "RightUpLeg", "RightLeg", "RightFoot",
+  "LeftToeBase", "RightToeBase"
+]
+```
+
+#### Write the page files locally
+
+Choose one command. Give `--out` the root directory where you want the page files. Use a new directory for each revision to avoid confusing old and new captures.
+
+```sh
+node cli.mjs page-gaussians coat scan.ply --out capture
+node cli.mjs page-gaussians coat scan.splat --weights skin.bin --joints joints.json --out capture
+node cli.mjs page-gaussians coat scan.splat40 --joints joints.json --out capture
+node cli.mjs page-gaussians coat courier.splat40 --joints tools/courier-joints.json --out capture
+```
+
+The command writes `capture/coat.pages.json` and `capture/gaussians/<sha256>.bin`. Keep the local index for the next step. A stable Morton sort groups centres in space using temporary disk files. Allow space beyond the source for about two copies of the converted rows plus the overview. For ten million weighted rows that is about 803 MB. The packer reads and writes in blocks.
+
+Each set supports up to 8,192 pages of 32,768 splats each, or 268,435,456 records. The overview samples at most 65,536 rows across all pages. Samples come from the midpoints of evenly spaced intervals within each page and retain the original radii. Each descriptor records the page's SHA-256 digest, row and sample counts, and XYZ centre minima followed by XYZ maxima. The complete recipe, including page descriptors and fallback geometry, still needs to fit in 5 MiB.
+
+At least one sampled splat must have nonzero opacity for playback to start. Individual detail pages may be transparent. If the overview has no visible samples, check the source opacity or remove transparent rows and their corresponding weight rows together.
+
+#### Pin the page revision
+
+The commands run locally and never upload a capture. **Only publish files you have permission to make public.** A public page repository exposes the underlying capture independently of the world's visibility. Keep private captures local. For a cleared public asset, put just the binary files under `gaussians/` at the root of a public GitHub repository. Keep the filenames unchanged and store the bytes directly in Git. Git LFS pointers fail the digest check. Keep page files outside the Atlas world directory.
+
+Set `PAGE_REPO` to the GitHub `owner/repository` pair and `PAGE_REV` to the full 40-character lowercase commit ID that contains the files. Run this from the kit root.
+
+```sh
+node cli.mjs pin-gaussians capture/coat.pages.json --repo "$PAGE_REPO" --rev "$PAGE_REV" > coat-fragment.json
+```
+
+Pinning reads the local files again and verifies every byte count, digest, joint reference, bounding box and overview sample. It leaves the source and packed files alone. This offline check cannot confirm that the remote repository serves those same bytes. Check playback against the pinned revision before publishing the world. If you already know the final commit, you can pass the same `--repo` and `--rev` flags directly to `page-gaussians`.
+
+**In Studio**, choose the matching character skin or visiting courier, select **Open paged JSON**, then choose **`coat-fragment.json`** from `pin-gaussians`. Studio fetches the public overview to preview the capture. Keep `capture/coat.pages.json` locally for pinning. It lacks the repository and revision needed for playback.
+
+**For manual recipe editing**, the resulting fragment contains `gaussianSets` and `skin`. Merge the named set into the world's `gaussianSets` dictionary. Merge the `skin` fields into the matching `characters[].skins[]` entry, keeping its `object` index and palette order. The encodings are `paged-splat-v1` for mesh binding and `paged-splat-lbs-v1` for weighted rows. Validate the world as above and keep the animated mesh for devices or visits where the capture is unavailable.
 
 ### Export for an older validator
 
