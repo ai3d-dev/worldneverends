@@ -18,6 +18,10 @@ The Cathedral had the largest reduction in the [December 26, 2026 Atlas snapshot
 
 The Blender test covered only the Cathedral. A Blender artist working procedurally could store the same design differently.
 
+## Try your own 3D model
+
+[Open the converter](https://worldneverends.com/city/open-models?view=import) to choose a local GLB, glTF 2, OBJ or FBX file, or scan a public GitHub repository. In Blender, export a GLB with mesh compression off. The converter imports static geometry, so a converted recipe may be larger than the original file.
+
 ## Check the recipe size
 
 Run this with Node.js 22 or later. The input is the API’s `recipe` field serialized as compact UTF-8 JSON, including the Pipe source. The Git files and the complete API response have different sizes.

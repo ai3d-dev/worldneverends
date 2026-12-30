@@ -1,18 +1,16 @@
 # 3D worlds as text recipes.
 
-In **World Never Ends**, you or your AI can write a recipe that tells the browser what to build and where to put it.
+**World Never Ends** stores 3D worlds as instructions you or your AI can edit. In the **WNE Recipe Format**, you can move an arch by changing one number.
 
-GitHub keeps each published version. When you open a world, [WNE Engine](https://github.com/yosun/wne-engine) builds its geometry in your browser. Each published Atlas world has its own [source folder](#find-a-worlds-source) in this shared repository.
+GitHub keeps each published version in the [world’s source folder](#find-a-worlds-source). [WNE Engine](https://github.com/yosun/wne-engine) builds the geometry in your browser when you visit.
 
-**3,744 bytes build 674,858 triangles.** The Cathedral of Living Trees recipe is **99.3% smaller** than its optimized static GLB and **99.9% smaller** than its Blender `.blend` scene with linked meshes. All three use Brotli quality 11.
+**3,744 bytes → 674,858 triangles.** The Cathedral of Living Trees recipe was **99.3% smaller** than its optimized static GLB, the largest saving across [80 Atlas worlds](https://worldneverends.com/technology#benchmarks). The median saving was **90.2%**. We compared file sizes after Brotli compression at quality 11.
 
-[Read the recipe](https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2) · [Walk through the Cathedral](https://worldneverends.com/go/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) · [Check the measurements](docs/benchmarks.md)
+[Move an arch](https://dev.worldneverends.com/examples/recipe.html) · [Read the recipe](https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2) · [Walk through the Cathedral](https://worldneverends.com/go/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) · [Check the measurements](docs/benchmarks.md)
 
 ![GitHub keeps each published recipe. WNE Engine builds the geometry in your browser so you can walk beneath the Cathedral’s arches.](docs/images/recipe-flow.webp)
 
-Across [80 Atlas worlds](https://worldneverends.com/technology#benchmarks), the median size reduction against optimized GLB was **90.2%**. The Blender test covered the Cathedral alone.
-
-[Create with AI](#use-an-ai-agent) · [Run the local preview](#try-a-layout) · [Browse the guides](#guides-and-examples)
+[Create with AI](#use-an-ai-agent) · [Try your own 3D model](https://worldneverends.com/city/open-models?view=import) · [Preview a recipe](#preview-a-recipe) · [Browse the guides](#guides-and-examples)
 
 ## Find a world’s source
 
@@ -20,13 +18,13 @@ This repository stores one source folder, `worlds/<x>/<y>/`, for each published 
 
 The [Cathedral’s play link](https://worldneverends.com/go/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) pins `-2,2` to commit `48a96afe747df7c1a00c5b30314b37591a6c5d6e`. The Git folder holds the recipe files. The public API returns the complete recipe and its source text in one JSON response. Keep the coordinate, revision and selected variant together. Check the revision’s `rights` before reuse and preserve its credit.
 
-[Cathedral source folder](https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2) · [Cathedral recipe JSON](https://api.worldneverends.com/v1/worlds/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) · [Machine-readable source links](kit.json)
+[Cathedral source folder](https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2) · [Cathedral recipe JSON](https://api.worldneverends.com/v1/worlds/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) · [Machine-readable source links](kit.json) · [Rebuild a published revision](#recover-a-published-revision)
 
 ## How a recipe builds a world
 
-The **WNE Recipe Format** uses two main files on GitHub. The shape library, `forms.pipe`, defines shapes. The manifest, `world.json`, places them and describes materials, lights and navigation. It can also include mesh programs for procedural shapes.
+The Cathedral recipe stores five short programs that **generate meshes**. The GLB and Blender exports store the resulting meshes. All three reuse repeated shapes. In a [separate test of this world](docs/benchmarks.md), the recipe was **99.9% smaller** than its Blender `.blend` scene with linked meshes after Brotli compression.
 
-The Cathedral’s `bowers` program places rings of vertices along branching curves and joins the rings to make wood surfaces. WNE Engine builds the 54,720-triangle bower once. Six placements reuse it down the aisle. Here are two of those placements from the published recipe.
+The `bowers` program joins rings of vertices along branching curves to make a wooden arch. WNE Engine builds that 54,720-triangle shape once. The recipe places it six times down the aisle. Here are the first two placements.
 
 ```json
 [
@@ -35,9 +33,37 @@ The Cathedral’s `bowers` program places rings of vertices along branching curv
 ]
 ```
 
-Read each row as shape, material, XYZ position in metres and XYZ scale. The two oak bowers stand six metres apart. To move them one metre closer together, you or your AI can change just the first row’s `15` to `14`. Git records that small edit. The browser rebuilds the scene from the updated recipe.
+Each row gives the shape, material, XYZ position in metres and XYZ scale. [Move the first arch](https://dev.worldneverends.com/examples/recipe.html) by changing its Z position from `15` to `14`. The arches go from six metres apart to five. The demo edits a copy in memory and leaves the published recipe untouched.
 
-[Open the exact manifest](https://github.com/ai3d-dev/worldneverends/blob/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2/world.json) · [Rebuild a published revision](#recover-a-published-revision) · [Try the WNE Engine examples](https://github.com/yosun/wne-engine#build-and-edit)
+On GitHub, [`world.json`](https://github.com/ai3d-dev/worldneverends/blob/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2/world.json) holds the mesh programs, placements, materials, lights and navigation. [`forms.pipe`](https://github.com/ai3d-dev/worldneverends/blob/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2/forms.pipe) defines additional shapes. When your AI revises a placement, you can review that single change in Git.
+
+## Preview a recipe
+
+- **Embedding a published world?** Give the [browser SDK](https://dev.worldneverends.com/#quickstart) its coordinate and revision.
+- **Already have a recipe?** Pass it to `mountPreview` in a browser. See **Build a custom experience** in the [API guide](https://api.worldneverends.com/guide).
+- **Checking a layout offline?** This kit’s [local preview](#try-a-layout) draws object bounds.
+- **Building your own renderer?** Use [WNE Engine’s geometry API](https://github.com/yosun/wne-engine/blob/main/API.md#wne-forms-v1) to generate meshes.
+
+<details>
+<summary>Preview a one-metre edit to your own recipe</summary>
+
+Serve this HTML alongside a complete `recipe.json` you have permission to edit, including its `sources`. Use localhost or HTTPS and a browser with WebGL 2. Choose the object index for your scene. This example moves the third object one metre along negative Z.
+
+```html
+<main id="world" style="height:70vh"></main>
+<script type="module">
+  import { mountPreview } from 'https://worldneverends.com/assets/mcp-preview.js'
+  const response = await fetch('./recipe.json')
+  if (!response.ok) throw new Error('Could not load recipe.json')
+  const recipe = await response.json()
+  recipe.objects[2][4] -= 1
+  const controller = new AbortController()
+  addEventListener('pagehide', () => controller.abort(), { once: true })
+  await mountPreview(document.querySelector('#world'), recipe, { signal: controller.signal })
+</script>
+```
+
+</details>
 
 ## Explore the worlds
 
@@ -54,7 +80,7 @@ Start with any of these worlds, or [see them all on the Atlas](https://worldneve
 
 Open [Connect AI](https://worldneverends.com/?studio=connect) for client setup. For a generic MCP client, add `https://worldneverends.com/mcp` using Streamable HTTP. Public discovery works without an account. Ask “Show me the restored Sunken Globe,” or call `open_world` with `{"coord":"1,0","variant":"restored"}`. Open the returned link to play in a browser.
 
-To make a world from the website, open [Create a world](https://worldneverends.com/?studio=reference) and follow the [Creator Guide](https://worldneverends.com/guide#connect) to prepare a prompt, send it to your AI and open the result from **My drafts**. Anyone you share the copied prompt or its link with can see the idea and attached images.
+On the website, choose [Create a custom world](https://worldneverends.com/?studio=reference). Follow the [Creator Guide](https://worldneverends.com/guide#connect) to prepare a prompt, send it to your AI and open the result from **My drafts**. Anyone you share the copied prompt or its link with can see the idea and attached images.
 
 For direct draft work from an MCP client, open your studio in [Connect AI](https://worldneverends.com/?studio=connect) and authorize draft read and write access. If you sign in with GitHub, select a personal private repository initialized with a README and grant the World Never Ends GitHub App access to that repository only. Ask the agent to call `creator_guide` for the current recipe rules. Open saved drafts from **My drafts**.
 
