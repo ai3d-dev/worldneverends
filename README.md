@@ -1,6 +1,8 @@
 # World Never Ends · Spiffy
 
-**Spiffy is a compact text format for interactive 3D worlds.** You and your AI can write and edit the recipe. GitHub keeps each published version. When you open a world, [WNE Engine](https://github.com/yosun/wne-engine) builds the geometry in your browser.
+**A world recipe is a compact, editable set of text instructions for an interactive 3D world.** It describes what to build, where things go, and how visitors move through the world. **Spiffy** is the nickname for the **WNE Recipe Format**.
+
+You and your AI can write and edit a recipe. GitHub keeps each published version. When you open a world, [WNE Engine](https://github.com/yosun/wne-engine) builds the geometry in your browser.
 
 **3,744 bytes build 674,858 triangles.** The Cathedral of Living Trees recipe is **99.3% smaller** than its optimized static GLB and **99.9% smaller** than its Blender `.blend` scene with linked meshes. All three use Brotli quality 11.
 
