@@ -1,14 +1,14 @@
-# World Never Ends · Spiffy
+# 3D worlds as text recipes.
 
-**Spiffy is the text format for world recipes.** A recipe is a set of editable instructions for one interactive 3D world. It describes what to build, where things go and how visitors can move.
+In **World Never Ends**, you or your AI can write a recipe that tells the browser what to build and where to put it.
 
-You or your AI can write the recipe. GitHub keeps each published version. When you open the world, [WNE Engine](https://github.com/yosun/wne-engine) builds its geometry in your browser.
+GitHub keeps each published version. When you open a world, [WNE Engine](https://github.com/yosun/wne-engine) builds its geometry in your browser.
 
 **3,744 bytes build 674,858 triangles.** The Cathedral of Living Trees recipe is **99.3% smaller** than its optimized static GLB and **99.9% smaller** than its Blender `.blend` scene with linked meshes. All three use Brotli quality 11.
 
 [Read the recipe](https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2) · [Walk through the Cathedral](https://worldneverends.com/go/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) · [Check the measurements](docs/benchmarks.md)
 
-![GitHub stores the Spiffy recipe. WNE Engine builds the 3D scene in the browser when you open it.](docs/images/spiffy-flow.webp)
+![GitHub keeps each published recipe. WNE Engine builds the geometry in your browser so you can walk beneath the Cathedral’s arches.](docs/images/recipe-flow.webp)
 
 Across [80 Atlas worlds](https://worldneverends.com/technology#benchmarks), the median size reduction against optimized GLB was **90.2%**. The Blender test covered the Cathedral alone.
 
@@ -16,7 +16,7 @@ Across [80 Atlas worlds](https://worldneverends.com/technology#benchmarks), the 
 
 ## How a recipe builds a world
 
-A recipe has a manifest, `world.json`, and a shape library, `forms.pipe`. The manifest places shapes and describes materials, lights and navigation. For procedural shapes it can also include mesh programs.
+The **WNE Recipe Format** uses two main files on GitHub. The shape library, `forms.pipe`, defines shapes. The manifest, `world.json`, places them and describes materials, lights and navigation. It can also include mesh programs for procedural shapes.
 
 The Cathedral’s `bowers` program places rings of vertices along branching curves and joins the rings to make wood surfaces. WNE Engine builds the 54,720-triangle bower once. Six placements reuse it down the aisle. Here are two of those placements from the published recipe.
 
@@ -71,7 +71,7 @@ The preview shows object bounds and one standing box per [character](CHARACTERS.
 
 ### Create a recipe
 
-Spiffy is the nickname for the **WNE Recipe Format**. In a new `world.json`, `"version": 1` identifies the recipe format version and `"engine": "wne-forms-v1"` identifies the geometry engine. Keep the original values when replaying archived revisions.
+In a new `world.json`, `"version": 1` identifies the recipe format version and `"engine": "wne-forms-v1"` identifies the geometry engine. Keep the original values when replaying archived revisions.
 
 1. Pick an unused coordinate for your local draft. Use the [Sun Dial files](examples/worlds/1/-1) as a reference.
 2. Add `world.json` and `forms.pipe` under `worlds/<x>/<y>/`. The manifest describes placements, views, materials and credits. The Pipe file defines the shapes. Match the manifest’s `coord` to the directory and record the exact Pipe file’s SHA-256 digest in `hashes["forms.pipe"]`.
