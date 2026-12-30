@@ -23,6 +23,20 @@
     "capability": "capabilities.atlasSubmissions",
     "requiresCreatorApproval": true
   },
+  "publishedWorlds": {
+    "guide": "README.md#find-a-worlds-source",
+    "index": "https://raw.githubusercontent.com/ai3d-dev/worldneverends/delivery/published/index.json",
+    "sourceUrlTemplate": "https://github.com/ai3d-dev/worldneverends/tree/{rev}/worlds/{x}/{y}",
+    "recipeApiUrlTemplate": "https://api.worldneverends.com/v1/worlds/{coord}?rev={rev}",
+    "playUrlTemplate": "https://worldneverends.com/go/{coord}?rev={rev}",
+    "example": {
+      "coord": "-2,2",
+      "rev": "48a96afe747df7c1a00c5b30314b37591a6c5d6e",
+      "source": "https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2",
+      "recipe": "https://api.worldneverends.com/v1/worlds/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e",
+      "play": "https://worldneverends.com/go/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e"
+    }
+  },
   "guide": "README.md",
   "format": {
     "name": "WNE Recipe Format",

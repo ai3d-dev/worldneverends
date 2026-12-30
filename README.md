@@ -2,7 +2,7 @@
 
 In **World Never Ends**, you or your AI can write a recipe that tells the browser what to build and where to put it.
 
-GitHub keeps each published version. When you open a world, [WNE Engine](https://github.com/yosun/wne-engine) builds its geometry in your browser.
+GitHub keeps each published version. When you open a world, [WNE Engine](https://github.com/yosun/wne-engine) builds its geometry in your browser. Each published Atlas world has its own [source folder](#find-a-worlds-source) in this shared repository.
 
 **3,744 bytes build 674,858 triangles.** The Cathedral of Living Trees recipe is **99.3% smaller** than its optimized static GLB and **99.9% smaller** than its Blender `.blend` scene with linked meshes. All three use Brotli quality 11.
 
@@ -13,6 +13,14 @@ GitHub keeps each published version. When you open a world, [WNE Engine](https:/
 Across [80 Atlas worlds](https://worldneverends.com/technology#benchmarks), the median size reduction against optimized GLB was **90.2%**. The Blender test covered the Cathedral alone.
 
 [Create with AI](#use-an-ai-agent) · [Run the local preview](#try-a-layout) · [Browse the guides](#guides-and-examples)
+
+## Find a world’s source
+
+This repository stores one source folder, `worlds/<x>/<y>/`, for each published Atlas coordinate. Use the play link’s coordinate and `rev` to open that folder at the matching Git commit. For a link without `rev`, look up the coordinate’s `head` in the [publication index](https://github.com/ai3d-dev/worldneverends/blob/delivery/published/index.json).
+
+The [Cathedral’s play link](https://worldneverends.com/go/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) pins `-2,2` to commit `48a96afe747df7c1a00c5b30314b37591a6c5d6e`. The Git folder holds the recipe files. The public API returns the complete recipe and its source text in one JSON response. Keep the coordinate, revision and selected variant together. Check the revision’s `rights` before reuse and preserve its credit.
+
+[Cathedral source folder](https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2) · [Cathedral recipe JSON](https://api.worldneverends.com/v1/worlds/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) · [Machine-readable source links](kit.json)
 
 ## How a recipe builds a world
 
