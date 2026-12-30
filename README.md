@@ -1,8 +1,8 @@
 # World Never Ends · Spiffy
 
-**A world recipe is a compact, editable set of text instructions for an interactive 3D world.** It describes what to build, where things go, and how visitors move through the world. **Spiffy** is the nickname for the **WNE Recipe Format**.
+**Spiffy is the text format for world recipes.** A recipe is a set of editable instructions for one interactive 3D world. It describes what to build, where things go and how visitors can move.
 
-You and your AI can write and edit a recipe. GitHub keeps each published version. When you open a world, [WNE Engine](https://github.com/yosun/wne-engine) builds the geometry in your browser.
+You or your AI can write the recipe. GitHub keeps each published version. When you open the world, [WNE Engine](https://github.com/yosun/wne-engine) builds its geometry in your browser.
 
 **3,744 bytes build 674,858 triangles.** The Cathedral of Living Trees recipe is **99.3% smaller** than its optimized static GLB and **99.9% smaller** than its Blender `.blend` scene with linked meshes. All three use Brotli quality 11.
 
@@ -16,7 +16,7 @@ Across [80 Atlas worlds](https://worldneverends.com/technology#benchmarks), the 
 
 ## How a recipe builds a world
 
-A recipe has a manifest, `world.json`, and a shape library, `forms.pipe`. The manifest places shapes and describes materials, lights and navigation. For procedural shapes it can also include mesh programs. New recipes use the engine identifier `wne-forms-v1`. Archived revisions retain the identifiers recorded with those files.
+A recipe has a manifest, `world.json`, and a shape library, `forms.pipe`. The manifest places shapes and describes materials, lights and navigation. For procedural shapes it can also include mesh programs.
 
 The Cathedral’s `bowers` program places rings of vertices along branching curves and joins the rings to make wood surfaces. WNE Engine builds the 54,720-triangle bower once. Six placements reuse it down the aisle. Here are two of those placements from the published recipe.
 
@@ -71,8 +71,10 @@ The preview shows object bounds and one standing box per [character](CHARACTERS.
 
 ### Create a recipe
 
+Spiffy is the nickname for the **WNE Recipe Format**. In a new `world.json`, `"version": 1` identifies the recipe format version and `"engine": "wne-forms-v1"` identifies the geometry engine. Keep the original values when replaying archived revisions.
+
 1. Pick an unused coordinate for your local draft. Use the [Sun Dial files](examples/worlds/1/-1) as a reference.
-2. Add `world.json` and `forms.pipe` under `worlds/<x>/<y>/`. For a new draft use `"engine": "wne-forms-v1"`. The manifest describes placements, views, materials and credits. The Pipe file defines the shapes. Match the manifest’s `coord` to the directory and record the exact Pipe file’s SHA-256 digest in `hashes["forms.pipe"]`.
+2. Add `world.json` and `forms.pipe` under `worlds/<x>/<y>/`. The manifest describes placements, views, materials and credits. The Pipe file defines the shapes. Match the manifest’s `coord` to the directory and record the exact Pipe file’s SHA-256 digest in `hashes["forms.pipe"]`.
 3. Validate your draft and open its preview. Replace `42,-17` with your coordinate in both commands.
 
 ```sh
