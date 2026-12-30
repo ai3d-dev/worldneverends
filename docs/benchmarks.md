@@ -1,6 +1,6 @@
 # How small is a Spiffy recipe?
 
-The [Cathedral of Living Trees](https://worldneverends.com/go/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) uses five mesh programs and 17 placements. The [recipe](https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2) describes how to build the geometry. The two mesh files store the result. All three reuse repeated shapes.
+A [world recipe](../README.md#how-a-recipe-builds-a-world) is a set of editable text instructions for an interactive 3D world. Spiffy is the nickname for the WNE Recipe Format. The [Cathedral of Living Trees](https://worldneverends.com/go/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e) uses five mesh programs and 17 placements. Its [recipe](https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2) describes how to build the geometry. The two mesh files store the result. All three reuse repeated shapes.
 
 | Cathedral representation | Bytes before Brotli | Bytes at Brotli quality 11 | Recipe savings |
 | --- | ---: | ---: | ---: |
