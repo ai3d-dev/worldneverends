@@ -42,7 +42,7 @@ On GitHub, [`world.json`](https://github.com/ai3d-dev/worldneverends/blob/48a96a
 ## Preview a recipe
 
 - **Embedding a published world?** Give the [browser SDK](https://dev.worldneverends.com/#quickstart) its coordinate and revision.
-- **Already have a recipe?** Pass it to `mountPreview` in a browser. See **Build a custom experience** in the [API guide](https://api.worldneverends.com/guide).
+- **Already have a recipe?** [Copy the `mountPreview` example](https://dev.worldneverends.com/examples/preview.html) to render it in your browser. Keep the source, credit and reuse terms with the scene.
 - **Checking a layout offline?** This kit’s [local preview](#try-a-layout) draws object bounds.
 - **Building your own renderer?** Use [WNE Engine’s geometry API](https://github.com/yosun/wne-engine/blob/main/API.md#wne-forms-v1) to generate meshes.
 
