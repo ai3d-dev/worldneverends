@@ -1,6 +1,6 @@
 # 3D worlds as text recipes.
 
-**World Never Ends** stores 3D worlds as instructions you or your AI can edit. In the **WNE Recipe Format**, you can move an arch by changing one number.
+**World Never Ends** stores 3D worlds as instructions you or your AI can edit. In the [**WNE Recipe Format**](https://worldneverends.com/format), you can move an arch by changing one number.
 
 GitHub keeps each published version in the [world’s source folder](#find-a-worlds-source). [WNE Engine](https://github.com/yosun/wne-engine) builds the geometry in your browser when you visit.
 
@@ -22,7 +22,9 @@ The [Cathedral’s play link](https://worldneverends.com/go/-2,2?rev=48a96afe747
 
 ## How a recipe builds a world
 
-The Cathedral recipe stores five short programs that **generate meshes**. The GLB and Blender exports store the resulting meshes. All three reuse repeated shapes. In a [separate test of this world](docs/benchmarks.md), the recipe was **99.9% smaller** than its Blender `.blend` scene with linked meshes after Brotli compression.
+The Cathedral recipe stores five short programs that **generate meshes**. The static GLB and the Blender scene with linked meshes store the resulting geometry. All three reuse repeated shapes. In a [separate test of this world](docs/benchmarks.md), the recipe was **99.9% smaller** than its Blender scene with linked meshes after Brotli compression.
+
+What if Blender generates the geometry too? We [rebuilt the Cathedral with Geometry Nodes](docs/benchmarks.md#what-if-blender-generates-the-geometry-too) to compare two procedural descriptions of the same geometry.
 
 The `bowers` program joins rings of vertices along branching curves to make a wooden arch. WNE Engine builds that 54,720-triangle shape once. The recipe places it six times down the aisle. Here are the first two placements.
 
