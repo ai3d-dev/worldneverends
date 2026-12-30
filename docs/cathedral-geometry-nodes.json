@@ -1,0 +1,121 @@
+{
+  "world": {
+    "title": "The Cathedral of Living Trees",
+    "coord": "-2,2",
+    "rev": "48a96afe747df7c1a00c5b30314b37591a6c5d6e",
+    "recipe": "https://api.worldneverends.com/v1/worlds/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e",
+    "source": "https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2",
+    "format": "WNE Recipe Format",
+    "version": 1,
+    "variant": "default"
+  },
+  "method": {
+    "blender": "4.1.1",
+    "node": "v24.4.1",
+    "compression": "Brotli",
+    "quality": 11,
+    "units": {
+      "size": "bytes",
+      "distance": "metres",
+      "savings": "percent"
+    },
+    "savingsFormula": "100 * (1 - WNE compressed bytes / comparison compressed bytes)",
+    "scope": "One manual translation to Geometry Nodes. Each file was compressed independently, starting with uncompressed saves for the Blender projects.",
+    "geometry": "Five mesh programs and two primitives, placement transforms, base colors and face assignments. The WNE subset omits unused Pipe definitions and non-geometry features of the published recipe.",
+    "graphs": "Custom compact JSON with groups in dependency order, relative references, Blender defaults and no editor layout. The shared version supplies the seeded random function in the decoder. The inline version encodes it in 110 nodes across three groups.",
+    "exclusions": [
+      "Runtime and decoder sizes",
+      "Startup and rendering time",
+      "Shader appearance and navigation parity"
+    ],
+    "availability": "The published recipe and the procedure to extract the WNE subset are public. The Blender saves and graph payloads are identified here by sizes and hashes only."
+  },
+  "files": {
+    "fullRecipe": {
+      "bytes": 10479,
+      "sha256": "c93b5488aa633bb18bb97cfa96c25724196bb9fa7b509378b04d072365ad52be",
+      "brotliBytes": 3744,
+      "brotliSha256": "d4a764b345baebe143ae7b04ee89984a3b26df827c7f42e24a8e588199e0bfb4"
+    },
+    "geometrySubset": {
+      "bytes": 6793,
+      "sha256": "7a3762273803944bb58f1066c148d1ce730f6c6a9d754efb99552eb87ef24ea0",
+      "brotliBytes": 2516,
+      "brotliSha256": "3f1da9b05ed8199da72cb8fefaf79a2cc5524096d9aca89c09f2a28b92ce8025"
+    },
+    "graphShared": {
+      "bytes": 29012,
+      "sha256": "8805acb11650957dc74787b4918132c945c524551b4d5f86cfad658cf065f83a",
+      "brotliBytes": 3668,
+      "brotliSha256": "a1799e35b063f92b491d6775a40cb9f06c0af449983454ff609e8ea274526b59"
+    },
+    "graphInline": {
+      "bytes": 31494,
+      "sha256": "a7af45f764f3fd28756556fd0b67ff50da285cfefcb2233eed2315cb846b9a33",
+      "brotliBytes": 3968,
+      "brotliSha256": "d7e8cbdf9b0a757591deab9e80055204f4083f5e60da34715074d08216b2edf1"
+    },
+    "blenderProject": {
+      "bytes": 4473380,
+      "sha256": "26607b173a68a186075db15ed0e9cd6ed7fd1a465352cae7480b5fface9b782b",
+      "brotliBytes": 208122,
+      "brotliSha256": "b1ac1af8d794cfba0311db7c4826eb6826ef6ab465ab315ac2c17c4228ae00a5"
+    },
+    "emptyProject": {
+      "bytes": 390172,
+      "sha256": "b152fb1ce9887e339e089ca427b72bdad96e90cedfd30998d15b922245355958",
+      "brotliBytes": 63711,
+      "brotliSha256": "07e42c99b147bb18f293cd2fcf25960cdac39e92c207f5e88d4ff116b4be15ee"
+    }
+  },
+  "comparisons": [
+    {
+      "wne": "geometrySubset",
+      "comparison": "graphShared",
+      "savingsPct": 31.4
+    },
+    {
+      "wne": "geometrySubset",
+      "comparison": "graphInline",
+      "savingsPct": 36.6
+    },
+    {
+      "wne": "fullRecipe",
+      "comparison": "blenderProject",
+      "savingsPct": 98.2
+    }
+  ],
+  "verification": {
+    "pass": true,
+    "groups": 31,
+    "nodes": 1404,
+    "links": 1803,
+    "inputVertices": 0,
+    "placements": 17,
+    "placementChecks": 17,
+    "uniqueShapes": 7,
+    "matching": "One-to-one oriented triangle and material slot correspondence, allowing cyclic vertex order. Measured corner errors after applying the placement scales.",
+    "localToleranceM": 0.0001,
+    "unique": {
+      "referenceTriangles": 217683,
+      "evaluatedTriangles": 217683,
+      "matchedTriangles": 217683,
+      "maxCornerM": 0.00001761072665464343,
+      "maxBoundsAxisM": 0.000003814697265625,
+      "rmsCornerM": 0.000002312332069544683,
+      "unmatchedReference": 0,
+      "unmatchedEvaluated": 0
+    },
+    "placed": {
+      "referenceTriangles": 674858,
+      "evaluatedTriangles": 674858,
+      "matchedTriangles": 674858,
+      "maxCornerM": 0.00001761072665464343,
+      "maxBoundsAxisM": 0.000003814697265625,
+      "rmsCornerM": 0.0000014194835299624355,
+      "unmatchedReference": 0,
+      "unmatchedEvaluated": 0
+    },
+    "graphRoundTrips": "Both graph payloads decoded in empty scenes. Positions, triangle indices and face material slots matched the saved procedural Blender geometry exactly."
+  }
+}
