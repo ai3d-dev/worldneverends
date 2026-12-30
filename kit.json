@@ -25,7 +25,7 @@
   },
   "guide": "README.md",
   "format": {
-    "name": "Spiffy",
+    "name": "WNE Recipe Format",
     "gaussians": {
       "optional": true,
       "encodings": ["gzip-splat-v1", "gzip-splat-lbs-v1", "paged-splat-v1", "paged-splat-lbs-v1"],

@@ -1,12 +1,12 @@
-# How small is a Spiffy recipe?
+# How small is a world recipe?
 
-Spiffy is the text format for [world recipes](../README.md#how-a-recipe-builds-a-world). A recipe is a set of editable instructions for one interactive 3D world.
+The [WNE Recipe Format](../README.md#how-a-recipe-builds-a-world) describes an interactive 3D world in editable text.
 
 For the [Cathedral of Living Trees](https://worldneverends.com/go/-2,2?rev=48a96afe747df7c1a00c5b30314b37591a6c5d6e), the [recipe](https://github.com/ai3d-dev/worldneverends/tree/48a96afe747df7c1a00c5b30314b37591a6c5d6e/worlds/-2/2) uses five mesh programs and 17 placements to describe how to build the geometry. The GLB and Blender files store the resulting meshes. All three reuse repeated shapes.
 
 | Cathedral representation | Bytes before Brotli | Bytes at Brotli quality 11 | Recipe savings |
 | --- | ---: | ---: | ---: |
-| Spiffy recipe | 10,479 | 3,744 | — |
+| World recipe | 10,479 | 3,744 | — |
 | Optimized static GLB | 1,210,540 | 570,916 | 99.3% |
 | Blender 4.1.1 scene with linked meshes | 12,738,104 | 3,386,080 | 99.9% |
 
