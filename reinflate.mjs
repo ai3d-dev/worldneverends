@@ -66,8 +66,8 @@ function unavailable(cause){
   return error
 }
 
-async function verifiedPlayer(){
-  const bytes=await playerBytes(process.env.WNE_PLAYER_WORKER).catch(cause=>{throw unavailable(cause)})
+async function verifiedPlayer(path){
+  const bytes=await playerBytes(path).catch(cause=>{throw unavailable(cause)})
   return {engine,sha256:playerWorker.sha256,run(data){
     const permission=process.allowedNodeEnvironmentFlags.has('--permission')?'--permission':'--experimental-permission'
     let output
@@ -169,8 +169,8 @@ function reconstruct(recipe,player){
   return {parts,forms,graph,summary}
 }
 
-async function rebuild(recipe){
-  const player=await verifiedPlayer()
+async function rebuild(recipe,workerPath=process.env.WNE_PLAYER_WORKER){
+  const player=await verifiedPlayer(workerPath)
   const {parts,forms,graph,summary}=reconstruct(recipe,player)
   const variants=Object.fromEntries(Object.entries(recipe.variants??{}).map(([id,{label}])=>{
     const result=reconstruct(variation(recipe,id),player)
@@ -189,6 +189,15 @@ async function rebuild(recipe){
     ...(recipe.variants?{variants}:{}),
     ...(graph?{scene:graph.meshes.flat().map(inspect)}:{})}
   return {recipe,parts,graph,report}
+}
+
+// Run the existing reconstruction checks on an unpublished local package.
+// Require a pinned worker on disk so this path never triggers a download.
+export async function replayLocal(coord,manifest,source,scene){
+  const path=process.env.WNE_PLAYER_WORKER
+  if(!path)throw Error('Supply the pinned worker in WNE_PLAYER_WORKER')
+  const recipe=await unpack(coord,manifest,source,scene)
+  return (await rebuild(recipe,path)).report
 }
 
 export async function reinflate(rev,coord){

@@ -6,6 +6,7 @@ import { gaussianEncodings, inlineGaussianEncodings, pagedGaussianEncodings,
   gaussianRepositoryPattern, gaussianSetLimits, verifyGaussianSets } from './gaussian-sets.js'
 import { presets, palettes } from './engine/styles.js'
 import { variation } from './engine/variants.js'
+import { isRavineWorld, renderBranchesSchema } from './engine/render-profile.js'
 import { checkInputReferenceDetails } from './src/reference-provenance.js'
 
 const num = (minimum = -1e6, maximum = 1e6) => ({type:'number',minimum,maximum})
@@ -254,8 +255,9 @@ for(const key of ['programs','slots','materials','surfaces','floors','walls','st
   variant.properties[key]=fields[key]
 }
 fields.variants = {...dict(variant,3),minProperties:0}
+fields.renderBranches = renderBranchesSchema
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','interactions','programs','packedMeshes','textureSets','gaussianSets','slots','surfaces','environment','lighting','fixtures','physics','style','variants'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','interactions','programs','packedMeshes','textureSets','gaussianSets','slots','surfaces','environment','lighting','fixtures','physics','style','variants','renderBranches'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -448,6 +450,8 @@ async function validateVersion(recipe,reviewed){
   if(encode(source).length>32768||await hash(source)!==recipe.hashes[recipe.entry])
     throw Error('Source size or SHA-256 mismatch')
   await validateScene(recipe,reviewed)
+  if(recipe.renderBranches && !await isRavineWorld(recipe))
+    throw Error('Invalid recipe.renderBranches. Use the reviewed Ravine scene without variants or remove renderBranches.')
   const inputs=new Set(validatePipe(source))
   const names=new Set(inputs)
   const programs=Object.entries(recipe.programs??{})

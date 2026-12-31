@@ -40,6 +40,13 @@
   "guide": "README.md",
   "format": {
     "name": "WNE Recipe Format",
+    "renderBranches": {
+      "version": 1,
+      "optional": true,
+      "webgpu": ["ravine-v1"],
+      "guide": "docs/proposals/render-branches.md",
+      "fallback": "node tools/render-branches.mjs export DIRECTORY NEW_DIRECTORY"
+    },
     "gaussians": {
       "optional": true,
       "encodings": ["gzip-splat-v1", "gzip-splat-lbs-v1", "paged-splat-v1", "paged-splat-lbs-v1"],
@@ -78,7 +85,8 @@
     "path": "/assets/worker-DZx2Vdl2.js",
     "sha256": "977ab8df172a61f807a9b9708d1bdcf38c09610745b788b7a32f98c8eff2baf9"
   },
-  "validatorSha256": "e7e53af8f7d0d5781f729982330e76437a4ba3dbeec828919733ced3654f54d1",
+  "validatorSha256": "1359eeb7c46c66a8f9785ba8cecda8ffc4abcba9067b931d2ba832fe743dd959",
+  "renderProfileSha256": "324c44d3933056e3156f2290f343536e87f3cdbe97bb7ef12ca5077888b2b2d0",
   "policySha256": "a688b54033ca1368e5d9ceb741414d6c0b56a8bc3c6de4bdacbaed14c9161659",
   "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4",
   "optionalFiles": [

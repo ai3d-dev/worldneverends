@@ -370,7 +370,7 @@ test('inspect untrusted merges without running their tree and race two claims',a
 })
 test('kit pins the shipped validator and vocabulary',async()=>{
   const kit=JSON.parse(readFileSync('kit.json'))
-  for(const [name,file] of Object.entries({validator:'validate.mjs',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',packedMesh:'engine/packed-meshes.js',textureSets:'texture-sets.js',gaussianSets:'gaussian-sets.js',budgets:'engine/budgets.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
+  for(const [name,file] of Object.entries({validator:'validate.mjs',renderProfile:'engine/render-profile.js',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',packedMesh:'engine/packed-meshes.js',textureSets:'texture-sets.js',gaussianSets:'gaussian-sets.js',budgets:'engine/budgets.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
     assert.equal(await hash(readFileSync(file,'utf8')),kit[name+'Sha256'])
 })
 

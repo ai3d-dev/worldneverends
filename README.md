@@ -204,6 +204,7 @@ See how a reusable stylesheet changes the same stage. Click either view to try i
 - [Materials and lighting](MATERIALS.md) explains finishes, skies and fixtures. [Try the interactive demo](https://worldneverends.com/guide#materials).
 - [Swimming and sound](POOLS.md) covers water depth, diving boards, ladder exits and wet footsteps.
 - [Styles and variants](STYLE.md) covers presets, palettes and alternative states of a world.
+- [Render branches](docs/proposals/render-branches.md) explains the reviewed Ravine WebGPU profile and how to export the same world for older readers.
 - [Mesh language](MESH.md) explains how to generate geometry with code.
 - [Atlas miniatures](THUMBNAIL.md) covers framing and capture with the [shared thumbnail recipe](atlas-thumb.json).
 - [Kit manifest](kit.json), [transport schema](schema.json) and [Pipe vocabulary](engine/library.js) define the format and supported inputs.
