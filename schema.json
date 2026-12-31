@@ -3892,6 +3892,32 @@
       },
       "minProperties": 0,
       "maxProperties": 3
+    },
+    "renderBranches": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "webgpu"
+      ],
+      "description": "Optional renderer for the reviewed Ravine scene only. Remove this field before changing the scene or adding variants.",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "webgpu": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile"
+          ],
+          "properties": {
+            "profile": {
+              "const": "ravine-v1"
+            }
+          }
+        }
+      }
     }
   },
   "additionalProperties": false,
