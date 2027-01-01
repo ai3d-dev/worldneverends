@@ -1,0 +1,6 @@
+units("mm")
+box = box(1000,1000,1000)
+cyl = cyl(500,1000,segs=24)
+pole = cyl(500,1000,segs=8)
+cap = cone(707.106781,0,1000,segs=4) | rot(0,0,45)
+orb = sphere(500,segs=10,rings=6)
