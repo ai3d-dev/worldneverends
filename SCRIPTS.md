@@ -2,6 +2,16 @@
 
 Use the optional `script` field in the WNE Recipe Format for a puzzle that needs to remember a choice, respond to several parts of one object, or move the visitor to a named view. For a single action on one placement, the simpler [object interactions](MATERIALS.md#add-object-interactions) also support clicks and taps.
 
+## Edit a script with your AI
+
+Ask the agent to call `creator_guide({section:"script"})`. For a new world, include `recipe.script` in the complete recipe. For a draft revision, read the current head, then read the script, placements and named views at that digest. Send the complete replacement in `edit_draft` with `changes.script` and use the current digest as `previous`. Preserve unrelated handlers. Use `changes.script: null` to remove the script.
+
+If a client has an older tool list, read `creator_guide().script.compatibility`. In `read_draft` or `inspect`, omit `field` and use `path: "script"`. Use `key: "source"` or `key: "targets"` and follow `slice.next` for long results. With read and write access, a client missing `changes.script` can use `save_draft({id, previous, recipe:{scriptEdit:completeScript}, authoring})` for a script-only revision. Omit the coordinate and handoff. Confirm the result by reading the new digest.
+
+When placements change order, check every group against the new object rows. Include all remapped targets and source in the same edit. The server can flag a placement moved into another group, but it cannot reliably recognize a row that was both moved and rewritten.
+
+[Play a working puzzle](https://worldneverends.com/guide?example=script). Try a pillar, then a raised beam. Check that you can read each instruction in portrait and landscape.
+
 ## Make a whole arch clickable
 
 Add this top-level field to a copy of [Sun Dial](examples/worlds/1/-1/world.json). Walk up to the middle arch and click or tap either post or the gold beam. All three pieces take you to the existing `reverse` view. Aim and press **Enter** to play with a keyboard.
@@ -80,7 +90,7 @@ A radius can be 0.25–50 metres. Use a single `onStart` handler and at most one
 
 | Action | Effect |
 | --- | --- |
-| `world.message(text)` | Display 1–160 characters of plain text. |
+| `world.message(text)` | Display 1–160 characters of plain text. Lines from one event appear in order. A new message event replaces the sequence. |
 | `world.addScore(delta)` | Add an integer from −1000 to 1000. |
 | `world.move("gate", x, y, z)` | Offset each placement by up to 100 metres per axis from its authored position. |
 | `world.rotate("gate", degrees)` | Turn each placement about Y by −360° to 360°. |
@@ -91,10 +101,13 @@ A radius can be 0.25–50 metres. Use a single `onStart` handler and at most one
 
 Use quoted literal names for targets, views and timers. A timer name starts with an ASCII letter and can have up to 64 letters, digits, underscores or hyphens. Define an `onTimer` handler for every timer you schedule or cancel. The validator checks these references before a handler can run.
 
+Moving a target across the visitor’s radius can trigger entry and departure even while the visitor stands still. Automatic travel waits for orbit mode or another trip to finish. Retry a manual click after leaving orbit. Failed landings preserve the event’s prior state. The player stops cycles after three successful automatic trips in two seconds.
+
 ## Syntax and limits
 
 The player interprets a small language with JavaScript syntax. You can declare functions with parameters and `return`, initialize local `let` and `const` variables, branch with `if` and `else`, and use arithmetic, comparison and Boolean expressions. Use `state.count += 1;` to remember a number between events. Unset fields start at zero. The read-only event context provides `world.score`, `world.object`, `world.x`, `world.y` and `world.z`.
 
+- Equality is strict. Both `==` and `===` require matching types, as do `!=` and `!==` for equality before negation. Use `!state.key` to test for a missing or false flag. A missing flag has the numeric value zero, so `state.key == false` evaluates to false.
 - Supply `version: 1`, `targets` and `source`. Set `targets` to `{}` when no handler uses an object.
 - Give each group a unique name of 1–48 ASCII letters, digits or underscores starting with a letter or underscore. See the [schema](schema.json) for reserved names. Use up to 128 groups of 1–256 placements. Each placement can belong to one group. Use at most 1,024 placements in total.
 - Use at most 16,384 source characters, 8,192 tokens, 128 handlers and 128 state fields. Values can be numbers from −10¹² to 10¹², Booleans or strings of up to 256 characters.

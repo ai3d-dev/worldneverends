@@ -80,6 +80,8 @@ Start with any of these worlds, or [see them all on the Atlas](https://worldneve
 
 ## Use an AI agent
 
+For a puzzle, ask your AI to [edit a world script](SCRIPTS.md#edit-a-script-with-your-ai). It can group the cover, pages and seal of a book into one clickable object, remember a key and take the visitor to a named view. Test the result in the full player.
+
 Open [Connect AI](https://worldneverends.com/?studio=connect) for client setup. For a generic MCP client, add `https://worldneverends.com/mcp` using Streamable HTTP. Public discovery works without an account. Ask “Show me the restored Sunken Globe,” or call `open_world` with `{"coord":"1,0","variant":"restored"}`. Open the returned link to play in a browser.
 
 On the website, choose [Create a custom world](https://worldneverends.com/?studio=reference). Follow the [Creator Guide](https://worldneverends.com/guide#connect) to prepare a prompt, send it to your AI and open the result from **My drafts**. Anyone you share the copied prompt or its link with can see the idea and attached images.
