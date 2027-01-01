@@ -2385,6 +2385,46 @@
       "maxItems": 64,
       "minItems": 0
     },
+    "script": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "targets": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^(?!(?:__proto__|__defineGetter__|__defineSetter__|__lookupGetter__|__lookupSetter__|constructor|prototype|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)[A-Za-z_][A-Za-z0-9_]{0,47}$"
+          },
+          "maxProperties": 128,
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 23999
+            },
+            "maxItems": 256,
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "description": "Named groups of zero-based object indices. Use each placement once, at most 1024 in total."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384,
+          "description": "Bounded world script. See creator_guide.script for the supported syntax and player events."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "targets",
+        "source"
+      ]
+    },
     "navigation": {
       "enum": [
         "walk",

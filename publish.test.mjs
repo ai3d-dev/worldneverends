@@ -66,7 +66,7 @@ function fixture(t,initial=manifest) {
   // request inside the child, including tests of the real delivery command.
   const kit=join(realpathSync(dir),'kit'),network=join(dir,'network.mjs')
   mkdirSync(kit)
-  for(const name of ['publish.mjs','reinflate.mjs','recipe.mjs','check-merge.mjs','validate.mjs','texture-sets.js','gaussian-sets.js','engine','src','package.json'])
+  for(const name of ['publish.mjs','reinflate.mjs','recipe.mjs','check-merge.mjs','validate.mjs','world-script.js','texture-sets.js','gaussian-sets.js','engine','src','package.json'])
     cpSync(new URL('./'+name,import.meta.url),join(kit,name),{recursive:true})
   const playerWorker={path:'/assets/worker-12345678.js',sha256:sha('test worker')}
   writeFileSync(join(kit,'kit.json'),JSON.stringify({playerWorker}))

@@ -315,6 +315,11 @@ test('inspect untrusted merges without running their tree and race two claims',a
   const withReferences=verify({references:[referenceLink,referenceImage]})
   assert.deepEqual(withReferences.forms,legacy.forms)
   assert.equal(withReferences.instanceTriangles,legacy.instanceTriangles)
+  const script={version:1,targets:{arch:[7,8,9]},source:'world.onClick("arch", () => { world.travel("reverse"); });'}
+  const scripted=verify({script})
+  assert.deepEqual(scripted.forms,withReferences.forms)
+  assert.equal(scripted.instanceTriangles,withReferences.instanceTriangles)
+  assert.equal(scripted.files['forms.pipe'],data.hashes['forms.pipe'])
   const report=verify(altered)
   assert.equal(report.workerSha256,JSON.parse(readFileSync('kit.json')).playerWorker.sha256)
   assert.deepEqual(report.forms,legacy.forms)
@@ -370,7 +375,7 @@ test('inspect untrusted merges without running their tree and race two claims',a
 })
 test('kit pins the shipped validator and vocabulary',async()=>{
   const kit=JSON.parse(readFileSync('kit.json'))
-  for(const [name,file] of Object.entries({validator:'validate.mjs',renderProfile:'engine/render-profile.js',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',packedMesh:'engine/packed-meshes.js',textureSets:'texture-sets.js',gaussianSets:'gaussian-sets.js',budgets:'engine/budgets.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
+  for(const [name,file] of Object.entries({validator:'validate.mjs',worldScript:'world-script.js',renderProfile:'engine/render-profile.js',policy:'engine/policy.js',library:'engine/library.js',mesh:'engine/mesh.js',packedMesh:'engine/packed-meshes.js',textureSets:'texture-sets.js',gaussianSets:'gaussian-sets.js',budgets:'engine/budgets.js',reviewed:'engine/reviewed.js',styles:'engine/styles.js',variants:'engine/variants.js'}))
     assert.equal(await hash(readFileSync(file,'utf8')),kit[name+'Sha256'])
 })
 

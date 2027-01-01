@@ -8,6 +8,7 @@ import { presets, palettes } from './engine/styles.js'
 import { variation } from './engine/variants.js'
 import { isRavineWorld, renderBranchesSchema } from './engine/render-profile.js'
 import { checkInputReferenceDetails } from './src/reference-provenance.js'
+import { compileScript } from './world-script.js'
 
 const num = (minimum = -1e6, maximum = 1e6) => ({type:'number',minimum,maximum})
 const n = num(), positive = {...num(),exclusiveMinimum:0}
@@ -126,6 +127,18 @@ const interactions=list({
   required:['object','trigger','actions'],
   if:{properties:{trigger:{enum:['enter','leave']}}},then:{required:['radius']}
 },64)
+const script=record({
+  version:exact(1),
+  targets:{
+    type:'object',
+    propertyNames:pattern('^(?!(?:__proto__|__defineGetter__|__defineSetter__|__lookupGetter__|__lookupSetter__|constructor|prototype|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)[A-Za-z_][A-Za-z0-9_]{0,47}$'),
+    maxProperties:128,
+    additionalProperties:{...list(placement,256,1),uniqueItems:true},
+    description:'Named groups of zero-based object indices. Use each placement once, at most 1024 in total.'
+  },
+  source:{type:'string',minLength:1,maxLength:16384,
+    description:'Bounded world script. See creator_guide.script for the supported syntax and player events.'}
+})
 const joints = [
   'Hips','Spine','Spine1','Spine2','Neck','Head',
   ...['Left','Right'].flatMap(side=>
@@ -244,7 +257,7 @@ const fields = {
   objects:list(choice(tuple(...shape),tuple(...shape,n,n,n)),24000,1),
   lights:list(tuple(n,n,n,color,num(0,1e5),num(0)),30),
   animation:list(tuple({...integer,minimum:0},{enum:['spin','bob']},n,n),24000),
-  characters,behaviors,interactions,
+  characters,behaviors,interactions,script,
   navigation:{enum:['walk','fly']},spawn:pose,
   floors:list(choice(tuple(n,n,positive,positive,n),tuple(n,n,positive,positive,n,n)),24000),
   walls:list(choice(tuple(n,n,positive,positive,n,n),tuple(n,n,positive,positive,n,n,n)),24000),
@@ -257,7 +270,7 @@ for(const key of ['programs','slots','materials','surfaces','floors','walls','st
 fields.variants = {...dict(variant,3),minProperties:0}
 fields.renderBranches = renderBranchesSchema
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','interactions','programs','packedMeshes','textureSets','gaussianSets','slots','surfaces','environment','lighting','fixtures','physics','style','variants','renderBranches'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','interactions','script','programs','packedMeshes','textureSets','gaussianSets','slots','surfaces','environment','lighting','fixtures','physics','style','variants','renderBranches'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -419,6 +432,27 @@ function checkInteractionReferences({objects,interactions=[]}){
   }
 }
 
+// Compile once against the shared placements and views. Validation never runs handlers.
+function validateScript(recipe){
+  if(!('script' in recipe))return
+  if(!Object.hasOwn(recipe,'script'))throw Error('Invalid recipe.script')
+  const {targets,source}=recipe.script
+  const indices=new Set()
+  for(const [group,placements] of Object.entries(targets)){
+    for(const index of placements){
+      if(index>=recipe.objects.length)throw Error('Unknown object '+index+' in recipe.script.targets.'+group)
+      if(indices.has(index))throw Error('Duplicate object '+index+' in recipe.script.targets.'+group)
+      indices.add(index)
+      if(indices.size>1024)throw Error('Use at most 1024 objects in recipe.script.targets')
+    }
+  }
+  try{
+    compileScript(source,{targets:Object.keys(targets),views:Object.keys(recipe.views)})
+  }catch(error){
+    throw Error('Invalid recipe.script.source. '+error.message)
+  }
+}
+
 function validateBehaviors({behaviors=[],variants={}}){
   const types=new Set()
   for(const [i,action] of behaviors.entries()){
@@ -502,6 +536,7 @@ export async function validate(recipe,{reviewed=new Set()}={}){
   // Check cross-references once, before variation removes the catalogue.
   validateBehaviors(recipe)
   checkInteractionReferences(recipe)
+  validateScript(recipe)
   for(const id of Object.keys(recipe.variants??{})){
     await validateVersion(variation(recipe,id),reviewed)
   }

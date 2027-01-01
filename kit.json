@@ -40,6 +40,11 @@
   "guide": "README.md",
   "format": {
     "name": "WNE Recipe Format",
+    "script": {
+      "version": 1,
+      "optional": true,
+      "guide": "SCRIPTS.md"
+    },
     "renderBranches": {
       "version": 1,
       "optional": true,
@@ -85,7 +90,8 @@
     "path": "/assets/worker-DZx2Vdl2.js",
     "sha256": "977ab8df172a61f807a9b9708d1bdcf38c09610745b788b7a32f98c8eff2baf9"
   },
-  "validatorSha256": "1359eeb7c46c66a8f9785ba8cecda8ffc4abcba9067b931d2ba832fe743dd959",
+  "validatorSha256": "b0ebba67f00a67483a560decdf46fef404e7fcc0e05446611a5552042580e10e",
+  "worldScriptSha256": "3a30ce918bd3c6a812ad8ac3d68edba72c48334a7dd6c2c93587dcbf12402f5c",
   "renderProfileSha256": "324c44d3933056e3156f2290f343536e87f3cdbe97bb7ef12ca5077888b2b2d0",
   "policySha256": "a688b54033ca1368e5d9ceb741414d6c0b56a8bc3c6de4bdacbaed14c9161659",
   "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4",
