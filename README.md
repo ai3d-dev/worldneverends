@@ -203,6 +203,7 @@ See how a reusable stylesheet changes the same stage. Click either view to try i
 - [Pack Gaussian splats for a character](CHARACTERS.md#pack-gaussian-splats-for-a-character) shows how to embed a local 3DGS PLY or `.splat` in a recipe, add per-splat joint weights and [export a mesh-only copy](CHARACTERS.md#export-for-an-older-validator). For large captures, including 10 million or more splats, [pack external pages](CHARACTERS.md#pack-external-pages) with `page-gaussians` and `pin-gaussians`. The page files must be public even when the draft is private.
 - [Materials and lighting](MATERIALS.md) explains finishes, skies and fixtures. [Try the interactive demo](https://worldneverends.com/guide#materials).
 - [Swimming and sound](POOLS.md) covers water depth, diving boards, ladder exits and wet footsteps.
+- [Object interactions](MATERIALS.md#add-object-interactions) covers simple rules. [World scripts](SCRIPTS.md) shows how to make several parts respond to one click, keep puzzle state and travel to a named view.
 - [Styles and variants](STYLE.md) covers presets, palettes and alternative states of a world.
 - [Render branches](docs/proposals/render-branches.md) explains the reviewed Ravine WebGPU profile and how to export the same world for older readers.
 - [Mesh language](MESH.md) explains how to generate geometry with code.

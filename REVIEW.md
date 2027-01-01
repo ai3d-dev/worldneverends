@@ -26,6 +26,8 @@ For [texture sets](MATERIALS.md#pack-uv-texture-maps), review each set listed in
 
 For [variants](STYLE.md#change-the-world-with-a-variant), check that the verification report lists every ID. Review the default and each alternative, including the walking route, collision boundaries and views. The approved digest covers the complete manifest with all alternatives.
 
+For [world scripts](SCRIPTS.md), read the exact source, including comments and messages, before publication. Validate the manifest with the trusted kit. Exercise each target in the full player, including every part of a grouped object. Check locked and unlocked states, timer cancellation, named destinations and restart. Verify that each landing is clear in every variant. The local wireframe preview skips gameplay.
+
 Only a trusted maintainer may stage a review. Compare the recipe digest to the independent approval. Verify the orthographic WebP was generated from that revision. Run in the trusted checkout with write access to delivery. This publishes the approved image and a receipt binding the base, PR head, merged tree, source digest and miniature digest. It does not expose any new atlas entry.
 
 ```sh
