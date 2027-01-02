@@ -141,7 +141,13 @@ function ownerRevisionApproved(coord,base,head,merge){
     priorTree:'4db7ecd89453ab9b313df71979afad7f7a6385d6',
     nextTree:'150f05ff1591e7f065fd0e5fe2ff5f1487971292'
   }
-  const approved=coord==='-2,2'?cathedralRevision:
+  const tajMahalRevision={
+    head:'925bd91c080f41a6d8499d8c3e475bbbf8df024d',
+    priorTree:'0c19f05485c1bf33b5063cf8e3c5832ae0875322',
+    nextTree:'6590dd04ecd2e35585f0f773c2b0961ef46dd629'
+  }
+  const approved=coord==='12,3'?tajMahalRevision:
+    coord==='-2,2'?cathedralRevision:
     coord==='10003,10000'&&head===malachiteMaterialRevision.head?malachiteMaterialRevision:
     coord==='1,0'?globeRevisions.find(item=>item.head===head):
     coord==='0,1'&&head===sutroRevision.head?sutroRevision:
