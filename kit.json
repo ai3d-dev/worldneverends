@@ -45,6 +45,12 @@
       "optional": true,
       "guide": "SCRIPTS.md"
     },
+    "apps": {
+      "version": 1,
+      "optional": true,
+      "guide": "APPS.md",
+      "example": "examples/encore.wne-app.json"
+    },
     "renderBranches": {
       "version": 1,
       "optional": true,
@@ -90,8 +96,8 @@
     "path": "/assets/worker-DZx2Vdl2.js",
     "sha256": "977ab8df172a61f807a9b9708d1bdcf38c09610745b788b7a32f98c8eff2baf9"
   },
-  "validatorSha256": "b0ebba67f00a67483a560decdf46fef404e7fcc0e05446611a5552042580e10e",
-  "worldScriptSha256": "b6ce76288b5491bf907a3a37ae2a1cd0f2cc3b29ba3347fff7e7f2c753bca0f8",
+  "validatorSha256": "35214fdaf8415dd6713089604f7b0b79e0d5f16549d14ae71aa746b88018acce",
+  "worldScriptSha256": "3124a7d3b45702c399d227e38f30e591c20ebb978a3e706ac585dce79dc54691",
   "renderProfileSha256": "324c44d3933056e3156f2290f343536e87f3cdbe97bb7ef12ca5077888b2b2d0",
   "policySha256": "a688b54033ca1368e5d9ceb741414d6c0b56a8bc3c6de4bdacbaed14c9161659",
   "librarySha256": "20f19f9859ae234117fff0ce1481cae4b3958b5aa4df39916b8e40487b1269c4",

@@ -1,0 +1,11 @@
+{
+  "id": "encore",
+  "version": 1,
+  "title": "Encore",
+  "description": "Cheer three times to start the fireworks, or direct the show yourself.",
+  "controls": {
+    "cheer": "Cheer",
+    "direct": "Direct show"
+  },
+  "source": "world.onAction(\"cheer\", () => {\n  state.cheers += 1;\n  if (state.cheers === 3) {\n    state.cheers = 0;\n    world.openApp(\"fireworks\");\n  } else {\n    world.message(\"Cheers \" + state.cheers + \" of 3\");\n  }\n});\nworld.onAction(\"direct\", () => { world.openApp(\"fireworks\"); });"
+}

@@ -2425,6 +2425,109 @@
         "source"
       ]
     },
+    "apps": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(?!(?:__proto__|__defineGetter__|__defineSetter__|__lookupGetter__|__lookupSetter__|constructor|prototype|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)[A-Za-z_][A-Za-z0-9_]{0,47}$"
+      },
+      "maxProperties": 8,
+      "properties": {
+        "fireworks": {
+          "type": "object",
+          "properties": {
+            "interactive": {
+              "type": "boolean"
+            },
+            "recording": {
+              "type": "boolean"
+            },
+            "sound": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [],
+          "description": "Enable the Fireworks Director, timeline recording and sound controls. Each defaults to true. Audio starts muted."
+        }
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "const": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]+$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]+$"
+          },
+          "credit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]+$"
+          },
+          "controls": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^(?!(?:__proto__|__defineGetter__|__defineSetter__|__lookupGetter__|__lookupSetter__|constructor|prototype|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)[A-Za-z_][A-Za-z0-9_]{0,47}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]+$"
+            },
+            "minProperties": 1,
+            "maxProperties": 12,
+            "description": "Button labels by control name. Bind every button once using world.onAction."
+          },
+          "targets": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^(?!(?:__proto__|__defineGetter__|__defineSetter__|__lookupGetter__|__lookupSetter__|constructor|prototype|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)[A-Za-z_][A-Za-z0-9_]{0,47}$"
+            },
+            "maxProperties": 128,
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23999
+              },
+              "maxItems": 256,
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "description": "Named groups of zero-based object indices. Use each placement once, at most 1024 in total."
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16384,
+            "description": "Bounded world script. See creator_guide.script for the supported syntax and player events."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "title",
+          "controls",
+          "source"
+        ]
+      },
+      "description": "Portable app modules by name. Use world.openApp(\"fireworks\") for the built-in Fireworks Director or pass the name of a declared module."
+    },
     "navigation": {
       "enum": [
         "walk",

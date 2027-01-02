@@ -2,11 +2,11 @@
 // private instruction stream cannot load code, reference host objects or
 // dispatch a command. The player decides what to apply after a successful run.
 const events=new Map(Object.entries({
-  onStart:'start',onClick:'click',onEnter:'enter',onLeave:'leave',onTimer:'timer'
+  onStart:'start',onClick:'click',onEnter:'enter',onLeave:'leave',onTimer:'timer',onAction:'action'
 }))
 const commands=new Map(Object.entries({
   message:['text'],addScore:['points'],travel:['view'],after:['seconds','timer'],cancel:['timer'],
-  firework:['horizontal','altitude','horizontal','shell','color','radius'],
+  firework:['horizontal','altitude','horizontal','shell','color','radius'],openApp:['app'],
   move:['target','offset','offset','offset'],rotate:['target','degrees'],
   show:['target'],hide:['target'],toggle:['target'],reset:['target']
 }))
@@ -63,10 +63,13 @@ function tokenize(source){
 
 // Compile references to local slots and direct jumps. There are no computed
 // property reads, dynamic calls, closures, or exposed instruction addresses.
-export function compileScript(source,{targets=[],views=[]}={}){
+export function compileScript(source,{targets=[],views=[],apps=[],controls}={}){
   const tokens=tokenize(source),code=[],handlers=[],entries=[],calls=[],timers=[],seen=new Set()
   const functions=new Map(),fields=new Set(),names={target:new Set(targets),view:new Set(views),timer:new Set()}
-  const transforms=new Map()
+  // Only a module has controls. App references resolve to literal names in
+  // the recipe, never a URL, file, expression or platform object.
+  names.app=new Set(['fireworks',...apps])
+  const actions=controls&&new Set(controls),openApps=new Set(),transforms=new Map()
   let i=0,depth=0,scopes,slots,usesScore=false,usesFireworks=false
   const peek=()=>tokens[i].raw
   const line=()=>tokens[i].line
@@ -177,11 +180,12 @@ export function compileScript(source,{targets=[],views=[]}={}){
     const distances=[]
     for(const [index,kind] of signature.entries()){
       if(index)take(',')
-      if(kind==='timer'||kind==='target'||kind==='view'){
+      if(kind==='timer'||kind==='target'||kind==='view'||kind==='app'){
         const name=literal()
         if(kind==='timer')timers.push({name,line:at})
         else need(names[kind].has(name),'unknown '+kind+' '+name)
         if(kind==='target')target=name
+        if(kind==='app')openApps.add(name)
         emit('value',name)
       }else {
         const start=code.length
@@ -272,6 +276,8 @@ export function compileScript(source,{targets=[],views=[]}={}){
     take('world');take('.')
     const event=events.get(identifier())
     need(event,'unknown world event')
+    if(actions)need(['start','timer','action'].includes(event),'modules use onStart, onTimer and onAction')
+    else need(event!=='action','onAction requires an app module')
     const h={event}
     take('(')
     if(event!=='start'){
@@ -279,7 +285,8 @@ export function compileScript(source,{targets=[],views=[]}={}){
       if(event==='timer'){
         need(/^[A-Za-z][\w-]{0,63}$/.test(h.target)&&validName(h.target.replaceAll('-','_')),'invalid timer name')
         names.timer.add(h.target)
-      }else need(names.target.has(h.target),'unknown target '+h.target)
+      }else if(event==='action')need(actions.has(h.target),'unknown control '+h.target)
+      else need(names.target.has(h.target),'unknown target '+h.target)
       take(',')
       if(event==='enter'||event==='leave'||event==='click'&&peek()!=='('){
         h.radius=Number(peek())
@@ -320,6 +327,7 @@ export function compileScript(source,{targets=[],views=[]}={}){
     emit('value',0);emit('return')
   }
   need(handlers.length,'expected a world event handler')
+  if(actions)for(const name of actions)need(seen.has('action:'+name),'missing onAction handler for '+name)
   for(const ins of calls){
     const fn=functions.get(ins.arg)
     check(fn,'unknown function '+ins.arg,ins.line)
@@ -327,7 +335,7 @@ export function compileScript(source,{targets=[],views=[]}={}){
     ins.arg=fn.entry
   }
   for(const item of timers)check(names.timer.has(item.name),'unknown timer '+item.name,item.line)
-  return {handlers,usesScore,usesFireworks,transforms,run(index,state={},context={}){
+  return {handlers,usesScore,usesFireworks,transforms,openApps:[...openApps],run(index,state={},context={}){
     check(Number.isInteger(index)&&index>=0&&index<entries.length,'invalid handler index')
     return execute(code,entries[index],state,context)
   }}
@@ -362,7 +370,7 @@ function execute(code,pc,initial,context){
     check(Number.isFinite(v),'invalid world input '+k)
     world.set(k,scalar(v))
   }
-  let locals=[],fuel=4096,travel=false
+  let locals=[],fuel=4096,travel=false,opened=false
   for(;;){
     const {op,arg,count,line}=code[pc++]
     check(--fuel>=0,'instruction limit exceeded',line)
@@ -414,6 +422,10 @@ function execute(code,pc,initial,context){
         if(arg==='travel'){
           check(!travel,'only one travel per event',line)
           travel=true
+        }
+        if(arg==='openApp'){
+          check(!opened,'only one openApp per event',line)
+          opened=true
         }
         out.push({type:arg,args})
         break

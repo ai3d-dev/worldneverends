@@ -127,18 +127,35 @@ const interactions=list({
   required:['object','trigger','actions'],
   if:{properties:{trigger:{enum:['enter','leave']}}},then:{required:['radius']}
 },64)
-const script=record({
+const targetName={type:'string',pattern:'^(?!(?:__proto__|__defineGetter__|__defineSetter__|__lookupGetter__|__lookupSetter__|constructor|prototype|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)[A-Za-z_][A-Za-z0-9_]{0,47}$'}
+export const script=record({
   version:exact(1),
   targets:{
-    type:'object',
-    propertyNames:pattern('^(?!(?:__proto__|__defineGetter__|__defineSetter__|__lookupGetter__|__lookupSetter__|constructor|prototype|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)[A-Za-z_][A-Za-z0-9_]{0,47}$'),
-    maxProperties:128,
-    additionalProperties:{...list(placement,256,1),uniqueItems:true},
+    type:'object',propertyNames:targetName,maxProperties:128,
+    additionalProperties:{...list(boundedInt(0,23999),256,1),uniqueItems:true},
     description:'Named groups of zero-based object indices. Use each placement once, at most 1024 in total.'
   },
   source:{type:'string',minLength:1,maxLength:16384,
     description:'Bounded world script. See creator_guide.script for the supported syntax and player events.'}
 })
+const fireworksOptions={
+  ...record({interactive:{type:'boolean'},recording:{type:'boolean'},sound:{type:'boolean'}}),
+  required:[],description:'Enable the Fireworks Director, timeline recording and sound controls. Each defaults to true. Audio starts muted.'
+}
+const moduleDefinition={
+  ...record({
+    version:exact(1),title:text(48),description:text(240),credit:text(240),
+    controls:{type:'object',propertyNames:targetName,additionalProperties:text(32),minProperties:1,maxProperties:12,
+      description:'Button labels by control name. Bind every button once using world.onAction.'},
+    targets:script.properties.targets,source:script.properties.source
+  }),
+  required:['version','title','controls','source']
+}
+export const apps={
+  type:'object',propertyNames:targetName,maxProperties:8,
+  properties:{fireworks:fireworksOptions},additionalProperties:moduleDefinition,
+  description:'Portable app modules by name. Use world.openApp("fireworks") for the built-in Fireworks Director or pass the name of a declared module.'
+}
 const joints = [
   'Hips','Spine','Spine1','Spine2','Neck','Head',
   ...['Left','Right'].flatMap(side=>
@@ -257,7 +274,7 @@ const fields = {
   objects:list(choice(tuple(...shape),tuple(...shape,n,n,n)),24000,1),
   lights:list(tuple(n,n,n,color,num(0,1e5),num(0)),30),
   animation:list(tuple({...integer,minimum:0},{enum:['spin','bob']},n,n),24000),
-  characters,behaviors,interactions,script,
+  characters,behaviors,interactions,script,apps,
   navigation:{enum:['walk','fly']},spawn:pose,
   floors:list(choice(tuple(n,n,positive,positive,n),tuple(n,n,positive,positive,n,n)),24000),
   walls:list(choice(tuple(n,n,positive,positive,n,n),tuple(n,n,positive,positive,n,n,n)),24000),
@@ -270,7 +287,7 @@ for(const key of ['programs','slots','materials','surfaces','floors','walls','st
 fields.variants = {...dict(variant,3),minProperties:0}
 fields.renderBranches = renderBranchesSchema
 export const schema = {$schema:'https://json-schema.org/draft/2020-12/schema',...record(fields)}
-schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','interactions','script','programs','packedMeshes','textureSets','gaussianSets','slots','surfaces','environment','lighting','fixtures','physics','style','variants','renderBranches'].includes(k))
+schema.required = schema.required.filter(k=>!['citation','creation','references','animation','characters','behaviors','interactions','script','apps','programs','packedMeshes','textureSets','gaussianSets','slots','surfaces','environment','lighting','fixtures','physics','style','variants','renderBranches'].includes(k))
 
 // Evaluate only the keywords in the fixed schema above, never a contributor schema.
 function issue(s,v,path){
@@ -432,25 +449,55 @@ function checkInteractionReferences({objects,interactions=[]}){
   }
 }
 
-// Compile once against the shared placements and views. Validation never runs handlers.
-function validateScript(recipe){
+// Draft writes and the player compile the exact same source. Saving checks
+// syntax and references without running a handler or recording visit state.
+export function checkScript(recipe){
   if(!('script' in recipe))return
   if(!Object.hasOwn(recipe,'script'))throw Error('Invalid recipe.script')
-  const {targets,source}=recipe.script
-  const indices=new Set()
-  for(const [group,placements] of Object.entries(targets)){
-    for(const index of placements){
-      if(index>=recipe.objects.length)throw Error('Unknown object '+index+' in recipe.script.targets.'+group)
-      if(indices.has(index))throw Error('Duplicate object '+index+' in recipe.script.targets.'+group)
-      indices.add(index)
-      if(indices.size>1024)throw Error('Use at most 1024 objects in recipe.script.targets')
+  const error=issue(script,recipe.script,'recipe.script')
+  if(error)throw Error('Invalid '+error)
+  return compileBoundScript(recipe,recipe.script,'recipe.script')
+}
+
+function compileBoundScript(recipe,{targets={},source,controls},path,appNames=Object.keys(recipe.apps??{})){
+  const seen=new Set()
+  for(const [name,indices] of Object.entries(targets)){
+    for(const index of indices){
+      if(!Array.isArray(recipe.objects)||index>=recipe.objects.length)
+        throw Error('Unknown object '+index+' in '+path+'.targets.'+name)
+      if(seen.has(index))throw Error('Duplicate object '+index+' in '+path+'.targets.'+name)
+      seen.add(index)
+      if(seen.size>1024)throw Error('Use at most 1024 objects in '+path+'.targets')
     }
   }
   try{
-    compileScript(source,{targets:Object.keys(targets),views:Object.keys(recipe.views)})
+    return compileScript(source,{targets:Object.keys(targets),views:Object.keys(recipe.views??{}),
+      apps:appNames,controls:controls&&Object.keys(controls)})
   }catch(error){
-    throw Error('Invalid recipe.script.source. '+error.message)
+    throw Error('Invalid '+path+'.source. '+error.message)
   }
+}
+
+export function checkApps(recipe){
+  const programs=new Map()
+  if(!('apps' in recipe))return programs
+  if(!Object.hasOwn(recipe,'apps'))throw Error('Invalid recipe.apps')
+  const error=issue(apps,recipe.apps,'recipe.apps')
+  if(error)throw Error('Invalid '+error)
+  for(const [id,definition] of Object.entries(recipe.apps)){
+    if(id!=='fireworks')programs.set(id,compileBoundScript(recipe,definition,'recipe.apps.'+id))
+  }
+  return programs
+}
+
+// Preview a standalone module with this world's bindings. It does not
+// consume a slot in the recipe unless the author saves it there.
+export function checkApp(id,definition,recipe={}){
+  if(typeof id!=='string')throw Error('Invalid recipe.apps key')
+  const error=issue(apps,{[id]:definition},'recipe.apps')
+  if(error)throw Error('Invalid '+error)
+  const appNames=new Set(Object.keys(recipe.apps??{})).add(id)
+  if(id!=='fireworks')return compileBoundScript(recipe,definition,'recipe.apps.'+id,appNames)
 }
 
 function validateBehaviors({behaviors=[],variants={}}){
@@ -536,7 +583,8 @@ export async function validate(recipe,{reviewed=new Set()}={}){
   // Check cross-references once, before variation removes the catalogue.
   validateBehaviors(recipe)
   checkInteractionReferences(recipe)
-  validateScript(recipe)
+  checkScript(recipe)
+  checkApps(recipe)
   for(const id of Object.keys(recipe.variants??{})){
     await validateVersion(variation(recipe,id),reviewed)
   }
