@@ -76,6 +76,10 @@ recipe.script = {
 
 Visit state starts fresh. Press **R** to reset the scene, state and timers. Changes to placement visibility and pose leave authored floors and walls in place.
 
+## Open an app
+
+Call `world.openApp("fireworks")` in a handler to open the built-in Fireworks Director. Use another module ID from `recipe.apps` to open a creator app. See [WNE app modules](APPS.md) for button events, examples and how to share your own module.
+
 ## Launch fireworks
 
 On Sun Dial, add a view beyond the last arch and replace the script with this example. Start from the approach view and touch the middle arch to watch two rings open on either side of a willow. Try night lighting for a clearer view.
@@ -125,6 +129,7 @@ A radius can be 0.25–50 metres. Use a single `onStart` handler and at most one
 | `world.hide("gate")`, `world.show("gate")`, `world.toggle("gate")` | Change visibility. |
 | `world.reset("gate")` | Restore the original pose and visibility. |
 | `world.travel("reverse")` | Move to a named view in this recipe after the player checks the landing. |
+| `world.openApp("fireworks")` | Open the director or use the literal ID of a module declared in this recipe. One open per event. |
 | `world.firework(x, y, z, style, color, radius)` | Launch one shell. Set x and z within ±10000 m and y from 10 to 240 m. Use `"peony"`, `"willow"`, `"ring"`, `"palm"`, `"crackle"` or `"heart"` with a `"#RRGGBB"` color and a burst radius from 15 to 85 m. |
 | `world.after(seconds, "close")`, `world.cancel("close")` | Schedule a timer for 0.1–3600 seconds later or cancel it. |
 
