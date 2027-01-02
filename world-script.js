@@ -6,6 +6,7 @@ const events=new Map(Object.entries({
 }))
 const commands=new Map(Object.entries({
   message:['text'],addScore:['points'],travel:['view'],after:['seconds','timer'],cancel:['timer'],
+  firework:['horizontal','altitude','horizontal','shell','color','radius'],
   move:['target','offset','offset','offset'],rotate:['target','degrees'],
   show:['target'],hide:['target'],toggle:['target'],reset:['target']
 }))
@@ -32,6 +33,11 @@ function argument(kind,value,line){
     case 'seconds':check(n&&value>=.1&&value<=3600,'delay must be 0.1–3600 seconds',line);break
     case 'offset':check(n&&Math.abs(value)<=100,'move offsets must be within ±100 metres',line);break
     case 'degrees':check(n&&Math.abs(value)<=360,'rotation must be within ±360 degrees',line);break
+    case 'horizontal':check(n&&Math.abs(value)<=10000,'firework x and z must be within ±10000 metres',line);break
+    case 'altitude':check(n&&value>=10&&value<=240,'firework y must be 10–240 metres',line);break
+    case 'shell':check(['peony','willow','ring','palm','crackle','heart'].includes(value),'expected peony, willow, ring, palm, crackle or heart',line);break
+    case 'color':check(typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value),'expected a #RRGGBB firework color',line);break
+    case 'radius':check(n&&value>=15&&value<=85,'firework radius must be 15–85 metres',line);break
   }
 }
 
@@ -61,7 +67,7 @@ export function compileScript(source,{targets=[],views=[]}={}){
   const tokens=tokenize(source),code=[],handlers=[],entries=[],calls=[],timers=[],seen=new Set()
   const functions=new Map(),fields=new Set(),names={target:new Set(targets),view:new Set(views),timer:new Set()}
   const transforms=new Map()
-  let i=0,depth=0,scopes,slots,usesScore=false
+  let i=0,depth=0,scopes,slots,usesScore=false,usesFireworks=false
   const peek=()=>tokens[i].raw
   const line=()=>tokens[i].line
   function need(ok,message){check(ok,message,line())}
@@ -165,6 +171,7 @@ export function compileScript(source,{targets=[],views=[]}={}){
     const key=identifier(),signature=commands.get(key)
     need(signature,'unknown command world.'+key)
     usesScore||=key==='addScore'
+    usesFireworks||=key==='firework'
     take('(')
     let target
     const distances=[]
@@ -320,7 +327,7 @@ export function compileScript(source,{targets=[],views=[]}={}){
     ins.arg=fn.entry
   }
   for(const item of timers)check(names.timer.has(item.name),'unknown timer '+item.name,item.line)
-  return {handlers,usesScore,transforms,run(index,state={},context={}){
+  return {handlers,usesScore,usesFireworks,transforms,run(index,state={},context={}){
     check(Number.isInteger(index)&&index>=0&&index<entries.length,'invalid handler index')
     return execute(code,entries[index],state,context)
   }}

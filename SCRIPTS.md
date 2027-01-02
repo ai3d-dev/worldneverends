@@ -76,6 +76,34 @@ recipe.script = {
 
 Visit state starts fresh. Press **R** to reset the scene, state and timers. Changes to placement visibility and pose leave authored floors and walls in place.
 
+## Launch fireworks
+
+On Sun Dial, add a view beyond the last arch and replace the script with this example. Start from the approach view and touch the middle arch to watch two rings open on either side of a willow. Try night lighting for a clearer view.
+
+```js
+recipe.views.festival = [0, 1.65, -5, 0, 0.26];
+recipe.script = {
+  version: 1,
+  targets: { arch: [7, 8, 9] },
+  source: `
+    world.onClick("arch", () => {
+      world.travel("festival");
+      world.message("Gold rings and a silver willow beyond the arches.");
+      world.firework(-34, 48, -150, "ring", "#F6B551", 22);
+      world.firework(34, 48, -150, "ring", "#F6B551", 22);
+      world.after(1.2, "willow");
+    });
+    world.onTimer("willow", () => {
+      world.firework(0, 62, -158, "willow", "#EFFAFF", 32);
+    });
+  `
+};
+```
+
+The shell lifts from `(x, 0, z)` and bursts at `(x, y, z)` in world metres. Choose clear sky within the camera’s view. Lift takes about 0.32 times the square root of the height in seconds. The timer sets when to **launch** the next shell. A taller shell takes longer to reach its burst.
+
+The full player allows three launches in any one second. It keeps up to twelve active shells including drifting smoke, retiring the oldest to make room for the next one. It skips excess launches and suppresses the effect when reduced motion is on. Pair any game outcome with a message. Press **R** outside orbit to clear the show and restart the script. Scripted launches work without a night variant or the looping [fireworks behavior](MATERIALS.md).
+
 ## Events and actions
 
 | Event | When it runs |
@@ -97,6 +125,7 @@ A radius can be 0.25–50 metres. Use a single `onStart` handler and at most one
 | `world.hide("gate")`, `world.show("gate")`, `world.toggle("gate")` | Change visibility. |
 | `world.reset("gate")` | Restore the original pose and visibility. |
 | `world.travel("reverse")` | Move to a named view in this recipe after the player checks the landing. |
+| `world.firework(x, y, z, style, color, radius)` | Launch one shell. Set x and z within ±10000 m and y from 10 to 240 m. Use `"peony"`, `"willow"`, `"ring"`, `"palm"`, `"crackle"` or `"heart"` with a `"#RRGGBB"` color and a burst radius from 15 to 85 m. |
 | `world.after(seconds, "close")`, `world.cancel("close")` | Schedule a timer for 0.1–3600 seconds later or cancel it. |
 
 Use quoted literal names for targets, views and timers. A timer name starts with an ASCII letter and can have up to 64 letters, digits, underscores or hyphens. Define an `onTimer` handler for every timer you schedule or cancel. The validator checks these references before a handler can run.

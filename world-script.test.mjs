@@ -44,6 +44,24 @@ test('the timed puzzle example shares one script across variants',async()=>{
   assert.deepEqual(run('gate',opened.state).commands.map(c=>c.type),['cancel','reset','addScore','travel'])
 })
 
+test('the documented fireworks sequence validates, launches a pair and schedules a willow',async()=>{
+  const source=guide.split('## Launch fireworks')[1].split('source: `\n')[1].split('\n  `')[0]
+  const views={...example.views,festival:[0,1.65,-5,0,.26]}
+  const recipe=await check({source},{...example,views})
+  const show=compileScript(source,{targets:Object.keys(recipe.script.targets),views:Object.keys(views)})
+  const {commands}=show.run(0)
+  assert.deepEqual(commands[0],{type:'travel',args:['festival']})
+  assert.deepEqual(commands.slice(2),[
+    {type:'firework',args:[-34,48,-150,'ring','#F6B551',22]},
+    {type:'firework',args:[34,48,-150,'ring','#F6B551',22]},
+    {type:'after',args:[1.2,'willow']}
+  ])
+  assert.deepEqual(show.run(1).commands,[{type:'firework',args:[0,62,-158,'willow','#EFFAFF',32]}])
+  for(const [before,after] of [['-34','-10001'],['48','241'],['"ring"','"shell"'],['#F6B551','#eee'],['22','14']]){
+    await assert.rejects(check({source:source.replace(before,after)},recipe),/recipe\.script\.source/)
+  }
+})
+
 test('a script can coexist with standard interactions, or use no placements',async()=>{
   await check({}, {...example,interactions:[{trigger:'use',object:7,actions:[{type:'show'}]}]})
   await check({targets:{},source:'world.onStart(() => { world.message("Welcome"); });'})
